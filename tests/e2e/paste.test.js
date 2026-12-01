@@ -14,6 +14,7 @@ const MENU_ENTRIES = [
   "msgComposeAttachmentListContext_clipboard", // attachment pane context menu
 ];
 const TEXT = "Hello from the clipboard";
+const TEXT_ATTACHMENT = { added: 1, name: "clipboard-1.txt", contentType: "text/plain", size: TEXT.length };
 // A 2x2 pixel PNG.
 const PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==";
@@ -39,12 +40,39 @@ function composeWindow() {
   return win?.document.readyState == "complete" ? win : null;
 }
 
-/** Attaches the clipboard content via File > Attach > From clipboard and describes the new attachment. */
-async function pasteFromClipboard() {
+function copyText(text) {
+  Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(text);
+}
+
+function attachViaMenu(win) {
+  win.document.getElementById("menu_AttachPopup_clipboard").doCommand();
+}
+
+/**
+ * Presses Ctrl+Alt+Insert in the compose window as a real (trusted) key press. Control, not Cmd:
+ * the tests run on Linux (xvfb-run), where the manifest's "Ctrl" (accel) is Control.
+ */
+function pressCtrlAltInsert(win) {
+  win.focus();
+  const processor = Cc["@mozilla.org/text-input-processor;1"].createInstance(Ci.nsITextInputProcessor);
+  if (!processor.beginInputTransactionForTests(win)) {
+    throw new Error("Cannot send key presses to the compose window");
+  }
+  const keys = [
+    { key: "Control", code: "ControlLeft", keyCode: 17 },
+    { key: "Alt", code: "AltLeft", keyCode: 18 },
+    { key: "Insert", code: "Insert", keyCode: 45 },
+  ].map(init => new win.KeyboardEvent("", init));
+  keys.forEach(key => processor.keydown(key));
+  keys.reverse().forEach(key => processor.keyup(key));
+}
+
+/** Attaches the clipboard content with `attach(win)` (default: File > Attach > From clipboard) and describes the new attachment. */
+async function pasteFromClipboard(attach = attachViaMenu) {
   const win = composeWindow();
   const bucket = win.gAttachmentBucket;
   const before = bucket.itemCount;
-  win.document.getElementById("menu_AttachPopup_clipboard").doCommand();
+  attach(win);
   // Thunderbird may fill in the size after adding the item.
   await waitFor(() => bucket.itemCount > before && bucket.itemChildren.at(-1).attachment.size > 0, "a new attachment");
   const { name, contentType, size } = bucket.itemChildren.at(-1).attachment;
@@ -59,7 +87,7 @@ before(async () => {
   const { file, id } = await buildXpi({ dir: os.tmpdir() });
   addonId = id;
   thunderbird = await startThunderbird({ xpi: file, id });
-  thunderbird.marionette.prelude = [waitFor, composeWindow, pasteFromClipboard].map(String).join("\n");
+  thunderbird.marionette.prelude = [waitFor, composeWindow, copyText, attachViaMenu, pressCtrlAltInsert, pasteFromClipboard].map(String).join("\n");
   // A compose window to paste into; it needs an identity, and the fresh profile has no account.
   await thunderbird.marionette.run(async () => {
     const { MailServices } = ChromeUtils.importESModule("resource:///modules/MailServices.sys.mjs");
@@ -115,10 +143,10 @@ test("the add-on is enabled and adds its entries to the compose window's menus",
 
 test("pasting text attaches it as a text file", async () => {
   const attachment = await thunderbird.marionette.run(async text => {
-    Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(text);
+    copyText(text);
     return pasteFromClipboard();
   }, TEXT);
-  assert.deepEqual(attachment, { added: 1, name: "clipboard-1.txt", contentType: "text/plain", size: TEXT.length });
+  assert.deepEqual(attachment, TEXT_ATTACHMENT);
 });
 
 test("pasting an image attaches it as a PNG file", async () => {
@@ -134,4 +162,24 @@ test("pasting an image attaches it as a PNG file", async () => {
   }, PNG_BASE64);
   assert.deepEqual(attachment, { added: 1, name: "clipboard-1.png", contentType: "image/png" });
   assert.ok(size > 0);
+});
+
+test("the keyboard shortcut Ctrl+Alt+Insert attaches the clipboard", async () => {
+  // Checked first, so that a wrong binding fails with a clear message instead of a timeout below.
+  const bindings = await thunderbird.marionette.run(id => {
+    const { ExtensionCommon } = ChromeUtils.importESModule("resource://gre/modules/ExtensionCommon.sys.mjs");
+    // Thunderbird puts an add-on's command shortcuts into a keyset named after its widget ID.
+    const keyset = composeWindow().document.getElementById(`ext-keyset-id-${ExtensionCommon.makeWidgetId(id)}`);
+    // A letter key is in "key", a special key like Insert in "keycode".
+    return [...(keyset?.children ?? [])].map(
+      key => `${key.getAttribute("modifiers")}+${key.getAttribute("key") ?? key.getAttribute("keycode")}`
+    );
+  }, addonId);
+  assert.ok(bindings.includes("accel,alt+VK_INSERT"), `shortcuts bound: ${JSON.stringify(bindings)}`);
+
+  const attachment = await thunderbird.marionette.run(async text => {
+    copyText(text);
+    return pasteFromClipboard(pressCtrlAltInsert);
+  }, TEXT);
+  assert.deepEqual(attachment, TEXT_ATTACHMENT);
 });

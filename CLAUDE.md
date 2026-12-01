@@ -2,7 +2,7 @@
 
 Creates compose-window attachments from the system clipboard (images, HTML, text). Entry points: File → Attach →
 From clipboard, the Attach toolbar button menu, the attachment pane's context menu, and the `insert_from_clipboard`
-command (manifest: `Ctrl+Shift+I`). User documentation: README.
+command (manifest: `Ctrl+Alt+Insert`, see Versioning history). User documentation: README.
 
 ## Repository and upstream
 <!-- Source: own rule, added 2026-12-01. -->
@@ -71,9 +71,9 @@ command (manifest: `Ctrl+Shift+I`). User documentation: README.
   Mozilla's archive (checked against `SHA256SUMS`), not the Ubuntu snap. The archives are shared with WebFlock in
   `../webflock/.cache/thunderbird/` (`thunderbird-<v>.tar.*`, `SHA256SUMS-<v>`, unpacked in `tb-<v>/`). Keep
   testing the minimum (128) too.
-- Run `npm test` on the new version and on the minimum (see Checks). Check by hand what it does not cover: the
-  keyboard command; each offered image format with quality and size limit set; HTML items; the options page loads,
-  shows only encodable formats and saves.
+- Run `npm test` on the new version and on the minimum (see Checks). Check by hand what it does not cover: a
+  shortcut set under Manage Extension Shortcuts survives an update; each offered image format with quality and
+  size limit set; HTML items; the options page loads, shows only encodable formats and saves.
 - Upstream sets the version and `strict_max_version` itself (see `git log`). For changes meant for upstream, propose
   a raise rather than doing it, unless the user asks.
 
@@ -101,9 +101,10 @@ command (manifest: `Ctrl+Shift+I`). User documentation: README.
 - `npm test` (`tests/e2e/paste.test.js`, Node's `node:test`, Marionette client copied from WebFlock) builds the
   XPI, starts `$THUNDERBIRD_BIN` from a Mozilla archive under `xvfb-run` (the headless clipboard of 128 and 153
   holds no images; Xvfb also keeps the user's clipboard untouched) with a fresh profile, and checks: add-on active,
-  the three menu entries, pasting text and a PNG each adds one attachment with the expected name and type. It does
-  not cover the settings. Run it for every change to the add-on, on 159.0 at least, and on all tested versions for
-  manifest or Experiment changes. Example:
+  the three menu entries, pasting text and a PNG each adds one attachment with the expected name and type, and the
+  shortcut is bound to Ctrl+Alt+Insert and attaches on a real key press. It does not cover the settings. Run it
+  for every change to the add-on, on 159.0 at least, and on all tested versions for manifest or Experiment
+  changes. Example:
   `. ~/.nvm/nvm.sh && nvm use 24 >/dev/null && THUNDERBIRD_BIN=../webflock/.cache/thunderbird/tb-159.0/thunderbird/thunderbird npm test`.
   There is no CI.
 - In addition, check every change like this, and mark anything else "unverified":
@@ -157,7 +158,12 @@ When a task is done, and before proposing a commit, review its changes in this o
 - History (tags `vX.Y` on the fork): 2.3 = upstream's last version. 2.4 (2026-12-01) is the fork's first own
   version, for upstream PRs #34 and #35. 2.5 (2026-12-01) adds the fixes found by code review (no needless
   re-encoding, queued pastes, error notification, README corrections). 2.6 (2026-12-01) supports Thunderbird up to
-  159. Upstream may release different 2.4–2.6 versions; check `upstream/master` before releasing.
+  159. 2.7 (2026-12-01) restores upstream's default shortcut
+  Ctrl+Alt+Insert (issue #22); minor by the user's decision, although it changes the default for users of
+  Ctrl+Shift+I. Shortcut history: Alt+Shift+V; Ctrl+Alt+V (2020, #6); Ctrl+Alt+Insert, with Ctrl+Alt+V kept (Jan
+  2025, #19: Ctrl+Alt+V types `@` on Czech layouts, AltGr = Ctrl+Alt); Ctrl+Shift+I (Mar 2025 rewrite, not
+  intended). Do not go back to Ctrl+Alt+V. Upstream may release different 2.4–2.7 versions; check
+  `upstream/master` before releasing.
 
 ## Known issues
 <!-- Sources: own analysis of the code and of Thunderbird 128–160b5 (omni.ja), added 2026-12-01; suppression:

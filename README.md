@@ -16,6 +16,7 @@ The extension can be accessed through the following paths:
 * File → Attach → From clipboard
 * Attach toolbar button menu → From clipboard
 * Context menu of attachments panel → Attach from clipboard
+* Keyboard shortcut <kbd>Ctrl+Alt+Insert</kbd> in the compose window
 
 ## Changes in this fork
 
@@ -51,6 +52,14 @@ The options have a new "File names" section:
 
 If attaching from the clipboard fails, a system notification says so, with the reason. This needs the additional
 permission "Display notifications to you", which Thunderbird asks for when installing or updating.
+
+### Keyboard shortcut Ctrl+Alt+Insert again (upstream issue [#22](https://github.com/mganss/AttachFromClipboard/issues/22), no PR yet)
+
+The default shortcut is <kbd>Ctrl+Alt+Insert</kbd> again, as upstream chose in January 2025: the earlier
+<kbd>Ctrl+Alt+V</kbd> types `@` on Czech and similar keyboard layouts (issue
+[#19](https://github.com/mganss/AttachFromClipboard/issues/19)). The WebExtension rewrite in March 2025 changed it
+to <kbd>Ctrl+Shift+I</kbd> unintentionally; in the main window, that also opens the Developer Tools. Keyboards
+without an Insert key: set your own shortcut (see [Attach a screenshot](#attach-a-screenshot-windows)).
 
 ### Thunderbird 128 to 159
 
@@ -90,9 +99,9 @@ Themes* → gear icon → *Install Add-on From File…*.
 ### Tests
 
 A minimal end-to-end test starts Thunderbird with a fresh profile, installs the built add-on, checks its menu
-entries and pastes text and an image from the clipboard into a new message. It does not test the settings. It
-needs Node.js, `xvfb-run` (package `xvfb`; Thunderbird runs on a virtual display, so your own display and
-clipboard stay untouched) and a Thunderbird from [Mozilla's archive](https://archive.mozilla.org/pub/thunderbird/releases/)
+entries and shortcut and pastes text and an image from the clipboard into a new message. It does not test the
+settings. It needs Node.js, `xvfb-run` (package `xvfb`; Thunderbird runs on a virtual display, so your own
+display and clipboard stay untouched) and a Thunderbird from [Mozilla's archive](https://archive.mozilla.org/pub/thunderbird/releases/)
 (the Ubuntu snap cannot use the test's temporary profile):
 
 ```sh
@@ -102,7 +111,7 @@ THUNDERBIRD_BIN=/path/to/thunderbird/thunderbird npm test   # TB_LOG=1 shows Thu
 ## Attach a screenshot (Windows)
 
 1. Press <kbd>PrtSc</kbd> (full desktop, <kbd>Alt+PrtSc</kbd> for active window only)
-2. Press <kbd>Ctrl+Shift+I</kbd> in compose message window in Thunderbird (the shortcut can be changed under
+2. Press <kbd>Ctrl+Alt+Insert</kbd> in compose message window in Thunderbird (the shortcut can be changed under
    Add-ons and Themes → gear icon → *Manage Extension Shortcuts*)
 
 ## License
