@@ -106,18 +106,18 @@ async function addonManifest() {
 }
 
 /**
- * Builds dist/<add-on name as slug>-<version>.xpi and returns {file, name, id, version, names}.
+ * Builds <dir>/<add-on name as slug>-<version>.xpi (default dir: dist/) and returns {file, name, id, version, names}.
  * The add-on ID is read from "applications" (this manifest) or "browser_specific_settings" (newer manifests).
  */
-export async function buildXpi() {
+export async function buildXpi({ dir = path.join(ROOT, "dist") } = {}) {
   const [manifest, names] = await Promise.all([addonManifest(), addonFiles()]);
   const { name, version } = manifest;
   const id = (manifest.browser_specific_settings ?? manifest.applications).gecko.id;
   names.sort();
   const entries = await Promise.all(names.map(async name => ({ name, data: await fs.readFile(path.join(ADDON_DIR, name)) })));
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  const file = path.join(ROOT, "dist", `${slug}-${version}.xpi`);
-  await fs.mkdir(path.dirname(file), { recursive: true });
+  const file = path.join(dir, `${slug}-${version}.xpi`);
+  await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(file, zip(entries));
   return { file, name, id, version, names };
 }

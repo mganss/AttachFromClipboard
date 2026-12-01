@@ -21,8 +21,8 @@ command (manifest: `Ctrl+Shift+I`). User documentation: README.
 ## Stack and layout
 <!-- Source: own analysis of the code, added 2026-12-01. -->
 - MV2 MailExtension. Add-on ID `clipboard@ganss.org`: never change it, because AMO updates and stored settings
-  depend on it. Version range is `strict_min_version` 128.0 to `strict_max_version` 156.*. Only use APIs that exist
-  in the minimum version.
+  depend on it. Version range is `strict_min_version` 128.0 to `strict_max_version` 159.* (fork; upstream 156.*).
+  Only use APIs that exist in the minimum version.
 - `manifest.json` is the only place for the add-on version. The `version` in `package.json` is unrelated; do not
   sync or bump it.
 - Everything the add-on ships lives in `clipboard@ganss.org/`. Plain ES modules, no bundler:
@@ -46,8 +46,8 @@ command (manifest: `Ctrl+Shift+I`). User documentation: README.
   fork adds `npm run build` (`dist/attach-from-clipboard-<version>.xpi`, reproducible, only git-known files) and
   `npm run install-xpi -- <profile>` (copies it into a closed profile). Both are dependency-free and adapted from
   WebFlock (`scripts/`; `scripts/lib/profiles.js` is an unchanged copy). Keep gulp for upstream. Every file in
-  the add-on folder ships, so never put dev files, tests or notes there. Node is not installed on this machine
-  (checked 2026-12-01); ask before installing anything (G4.1).
+  the add-on folder ships, so never put dev files, tests or notes there. Node is available via nvm only: prefix
+  each call with `. ~/.nvm/nvm.sh && nvm use 24 >/dev/null &&` (shell state does not persist).
 
 ## Experiment `AttachMenu`
 <!-- Source: concepts from ../webflock/CLAUDE.md (Experiments, raising versions), adapted 2026-12-01. -->
@@ -58,6 +58,8 @@ command (manifest: `Ctrl+Shift+I`). User documentation: README.
   `#button-attachPopup_attachPageItem`, `#menu_AttachPopup` and its entry with `command="cmd_attachPage"`,
   `#msgComposeAttachmentListContext`, `#attachmentListContext_attachPageItem`, `window.MozXULElement`,
   `Services.wm.getEnumerator("msgcompose")`.
+- `npm test` checks that the menu entries are injected (see Checks). Tested versions, 2026-12-01: 128.14.0esr,
+  153.7.0esr and 159.0; the internals also exist in 160.0b5.
 - Thunderbird 153 and later have no `Node.ownerGlobal`: use `ownerDocument.defaultView` (the current code uses
   neither).
 - Experiment schemas get no defaults: set every key the code needs explicitly.
@@ -66,10 +68,12 @@ command (manifest: `Ctrl+Shift+I`). User documentation: README.
 ## Raising the supported Thunderbird versions
 <!-- Source: adapted from ../webflock/CLAUDE.md, added 2026-12-01. -->
 - Raise `strict_max_version` only for a released final version, never for a beta. Test on that version first, with
-  Mozilla's archive (checked against `SHA256SUMS`), not the Ubuntu snap.
-- Check by hand on the new version, because there are no automated tests yet: all three menu entries appear and
-  attach; the keyboard command works; pasting a screenshot works with each offered format, with quality and size
-  limit set; text and HTML items work; the options page loads, shows only encodable formats and saves.
+  Mozilla's archive (checked against `SHA256SUMS`), not the Ubuntu snap. The archives are shared with WebFlock in
+  `../webflock/.cache/thunderbird/` (`thunderbird-<v>.tar.*`, `SHA256SUMS-<v>`, unpacked in `tb-<v>/`). Keep
+  testing the minimum (128) too.
+- Run `npm test` on the new version and on the minimum (see Checks). Check by hand what it does not cover: the
+  keyboard command; each offered image format with quality and size limit set; HTML items; the options page loads,
+  shows only encodable formats and saves.
 - Upstream sets the version and `strict_max_version` itself (see `git log`). For changes meant for upstream, propose
   a raise rather than doing it, unless the user asks.
 
@@ -94,16 +98,21 @@ command (manifest: `Ctrl+Shift+I`). User documentation: README.
 
 ## Checks
 <!-- Source: own rule and concepts from ../webflock/CLAUDE.md (tests, reviews), added 2026-12-01. -->
-- The project has no tests and no CI. `npm test` only prints "no test specified", so say so when reporting (G2.1).
-  Until there are tests, check every change at least like this, and mark anything else "unverified":
-  - parse every changed JS file. Without node, use `gjs` with a parse-only wrapper that strips `import`/`export`
-    and compiles the file as the body of an `AsyncFunction`;
+- `npm test` (`tests/e2e/paste.test.js`, Node's `node:test`, Marionette client copied from WebFlock) builds the
+  XPI, starts `$THUNDERBIRD_BIN` from a Mozilla archive under `xvfb-run` (the headless clipboard of 128 and 153
+  holds no images; Xvfb also keeps the user's clipboard untouched) with a fresh profile, and checks: add-on active,
+  the three menu entries, pasting text and a PNG each adds one attachment with the expected name and type. It does
+  not cover the settings. Run it for every change to the add-on, on 159.0 at least, and on all tested versions for
+  manifest or Experiment changes. Example:
+  `. ~/.nvm/nvm.sh && nvm use 24 >/dev/null && THUNDERBIRD_BIN=../webflock/.cache/thunderbird/tb-159.0/thunderbird/thunderbird npm test`.
+  There is no CI.
+- In addition, check every change like this, and mark anything else "unverified":
+  - `node --check` every changed JS file (`.mjs` too);
   - `python3 -m json.tool` on each changed `messages.json` and on `manifest.json`;
   - check that every `data-l10n-*` key in `options/options.html` exists in `en-US` and `de-DE`;
   - `grep` for leftover conflict markers after merges.
-- Suggested, not yet set up, and needing approval (G4.1): unit tests for the pure modules (`filenames.mjs`,
-  `settings.mjs` clamping and migration) with `node --test`; a test that the locales agree; possibly
-  Marionette-driven end-to-end tests as in WebFlock.
+- Suggested, not yet set up: unit tests for the pure modules (`filenames.mjs`, `settings.mjs` clamping and
+  migration); a test that the locales agree.
 
 ## Reviews
 <!-- Source: own rule, added 2026-12-01 (simplify always, code review by lines changed). -->
@@ -128,7 +137,8 @@ When a task is done, and before proposing a commit, review its changes in this o
    skipped.
 
 ## Versioning
-<!-- Source: own rule, added 2026-12-01 (2.3 → 2.4 for upstream PRs #34 and #35). -->
+<!-- Source: own rule, added 2026-12-01 (2.3 → 2.4 for upstream PRs #34 and #35); bump in the changed commit and
+     tags: user's decision, 2026-12-01. -->
 - Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) in spirit. Upstream uses two
   parts (`MAJOR.MINOR`, e.g. `2.4`); keep that format unless the user decides otherwise. The only place for the
   version is `manifest.json` (see Stack and layout).
@@ -139,16 +149,28 @@ When a task is done, and before proposing a commit, review its changes in this o
   - none for changes without user-facing effect: docs, dev scripts, refactoring. A user-facing bug fix also gets a
     minor bump while the version has two parts.
 - Bump at most once per release: if the current version has not been released yet (no tag, not on AMO), and the
-  pending bump already covers the change, do not bump again. Commit the bump on its own, with a message saying
-  why (e.g. `Bump version to 2.4 for …`), before any further code is committed.
+  pending bump already covers the change, do not bump again.
+- The bump goes into the commit with the change that needs it (user's decision, 2026-12-01; until 2.5 it was a
+  commit of its own). End that commit's summary with the version, e.g. `Support Thunderbird up to 159 (2.6)`.
+- Tag that commit with an annotated tag `vX.Y` (`git tag -a vX.Y -m "Version X.Y: …"`) once its checks pass. Push
+  tags only on the user's instruction (`git push origin vX.Y`), and never move a pushed tag.
 - History (tags `vX.Y` on the fork): 2.3 = upstream's last version. 2.4 (2026-12-01) is the fork's first own
   version, for upstream PRs #34 and #35. 2.5 (2026-12-01) adds the fixes found by code review (no needless
-  re-encoding, queued pastes, error notification, README corrections). Upstream may release a different 2.4 or
-  2.5; check `upstream/master` before releasing.
+  re-encoding, queued pastes, error notification, README corrections). 2.6 (2026-12-01) supports Thunderbird up to
+  159. Upstream may release different 2.4–2.6 versions; check `upstream/master` before releasing.
 
 ## Known issues
-<!-- Source: own analysis of the code, added 2026-12-01. -->
-- None known.
+<!-- Sources: own analysis of the code and of Thunderbird 128–160b5 (omni.ja), added 2026-12-01; suppression:
+     https://bugzilla.mozilla.org/show_bug.cgi?id=2018246, upstream issue #32, Topicbox addons group "Disabling
+     Experiment APIs on the Release Channel: Plan for Thunderbird 153" (via thunderbird-mail.de forum thread 98311),
+     https://blog.thunderbird.net/2026/06/thunderbird-monthly-development-digest-june-2026/ (2026-12-01). -->
+- Experiment suppression ([Bug 2018246](https://bugzilla.mozilla.org/show_bug.cgi?id=2018246)): Thunderbird can
+  block add-ons with `experiment_apis` (pref `extensions.experiments.suppressed`, off by default in 128–160b5;
+  workaround `extensions.experiments.allowed`, in the README). Thunderbird's plan (Topicbox "Disabling Experiment
+  APIs on the Release Channel: Plan for Thunderbird 153", postponed by a year in the June 2026 development digest):
+  Release refuses Experiments from about 2027, ESR keeps them. The `menus` API has no context for the compose
+  Attach menu yet (checked up to 160.0b5). Decision 2026-12-01: keep the Experiment; revisit when suppression
+  reaches Release or such a context exists (then a WebExtension-only build or replacing the Experiment).
 
 ## Working agreement (for Claude)
 <!-- Source: own rule, adapted from ../webflock/CLAUDE.md, added 2026-12-01. -->

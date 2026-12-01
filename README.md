@@ -52,6 +52,19 @@ The options have a new "File names" section:
 If attaching from the clipboard fails, a system notification says so, with the reason. This needs the additional
 permission "Display notifications to you", which Thunderbird asks for when installing or updating.
 
+### Thunderbird 128 to 159
+
+Runs on Thunderbird 128 ESR up to Thunderbird 159 (upstream: up to 156). Tested with 128.14.0esr, 153.7.0esr
+and 159.0.
+
+If *Add-ons and Themes* says the add-on "was disabled because it uses legacy APIs", your Thunderbird suppresses
+add-ons with Experiment APIs (the menu entries of this add-on are one;
+[Bug 2018246](https://bugzilla.mozilla.org/show_bug.cgi?id=2018246), upstream issue
+[#32](https://github.com/mganss/AttachFromClipboard/issues/32)). Allow this add-on: Settings → General → Config
+Editor…, set `extensions.experiments.allowed` to
+`tbpro-add-on@thunderbird.net,owl@beonex.com,clipboard@ganss.org` (the value replaces the default list, so keep its
+two entries) and restart Thunderbird.
+
 ## Installation
 
 In Thunderbird, go to Tools → Add-ons → Extensions and search for "Clipboard" in the search box in the upper right-hand corner. In the result list, click Install on the right side.
@@ -69,9 +82,22 @@ npm run install-xpi -- default # build and install into that profile (Thunderbir
 ```
 
 `install-xpi` copies the package to `<profile>/extensions/clipboard@ganss.org.xpi`, replacing an installed version.
+It finds profiles in the usual places, including the Ubuntu snap's `~/snap/thunderbird/current/.config/thunderbird`.
 After a first install, Thunderbird may not ask anything: open *Add-ons and Themes* and enable the add-on there. The
 package is not signed; Thunderbird does not require signatures. Alternatively install the XPI by hand: *Add-ons and
 Themes* → gear icon → *Install Add-on From File…*.
+
+### Tests
+
+A minimal end-to-end test starts Thunderbird with a fresh profile, installs the built add-on, checks its menu
+entries and pastes text and an image from the clipboard into a new message. It does not test the settings. It
+needs Node.js, `xvfb-run` (package `xvfb`; Thunderbird runs on a virtual display, so your own display and
+clipboard stay untouched) and a Thunderbird from [Mozilla's archive](https://archive.mozilla.org/pub/thunderbird/releases/)
+(the Ubuntu snap cannot use the test's temporary profile):
+
+```sh
+THUNDERBIRD_BIN=/path/to/thunderbird/thunderbird npm test   # TB_LOG=1 shows Thunderbird's output
+```
 
 ## Attach a screenshot (Windows)
 
