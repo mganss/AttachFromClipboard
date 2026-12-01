@@ -141,8 +141,10 @@ When a task is done, and before proposing a commit, review its changes in this o
 - Bump at most once per release: if the current version has not been released yet (no tag, not on AMO), and the
   pending bump already covers the change, do not bump again. Commit the bump on its own, with a message saying
   why (e.g. `Bump version to 2.4 for …`), before any further code is committed.
-- History: 2.4 (2026-12-01) is the fork's first own version, for upstream PRs #34 and #35. Upstream may release
-  a different 2.4; check `upstream/master` before releasing.
+- History (tags `vX.Y` on the fork): 2.3 = upstream's last version. 2.4 (2026-12-01) is the fork's first own
+  version, for upstream PRs #34 and #35. 2.5 (2026-12-01) adds the fixes found by code review (no needless
+  re-encoding, queued pastes, error notification, README corrections). Upstream may release a different 2.4 or
+  2.5; check `upstream/master` before releasing.
 
 ## Known issues
 <!-- Source: own analysis of the code, added 2026-12-01. -->
