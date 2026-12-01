@@ -1,5 +1,6 @@
 import { getSettings, KEEP_ORIGINAL } from "./settings.mjs";
 import { canEncode, transcodeImage } from "./images.mjs";
+import { buildUniqueName, getExtension, getFileNameSettings } from "./filenames.mjs";
 
 /**
  * Clipboard flavours we know how to turn into an attachment, in decreasing
@@ -17,22 +18,6 @@ const TYPES = [
     "text/unicode",
     "text/plain"
 ];
-
-const EXTENSIONS = {
-    "image/png": "png",
-    "image/jpeg": "jpg",
-    "image/jpg": "jpg",
-    "image/webp": "webp",
-    "image/avif": "avif",
-    "image/gif": "gif",
-    "text/html": "html",
-    "text/unicode": "txt",
-    "text/plain": "txt"
-};
-
-function getFileName(type, index) {
-    return `document_${index}.${EXTENSIONS[type] ?? "txt"}`;
-}
 
 function isImage(type) {
     return type.startsWith("image/");
@@ -107,10 +92,15 @@ export async function insertFromClipboard(tab) {
         return 0;
     }
 
-    // Start index at the number of already existing attachments so new
-    // filenames don't collide with attachments already in the message.
+    // Names of the attachments already in the message, so a generated name
+    // never collides with one that is still in use.
     let existingAttachments = await browser.compose.listAttachments(tab.id);
-    let index = existingAttachments.length + 1;
+    let takenNames = new Set(
+        existingAttachments.map(a => a.name).filter(Boolean).map(name => name.toLowerCase())
+    );
+    let { prefix, scheme } = await getFileNameSettings();
+    // One point in time for the whole batch keeps a multi item paste together.
+    let date = new Date();
     let created = 0;
 
     for (let clipboardItem of clipboardItems) {
@@ -131,10 +121,18 @@ export async function insertFromClipboard(tab) {
             type = converted.type;
         }
 
-        await browser.compose.addAttachment(tab.id, {
-            file: new File([blob], getFileName(type, index), { type })
+        // Named only once the final type is known, so the name always matches
+        // the content and is only handed out after the conversion succeeded.
+        let name = buildUniqueName({
+            prefix,
+            scheme,
+            extension: getExtension(type),
+            takenNames,
+            date
         });
-        index++;
+        await browser.compose.addAttachment(tab.id, {
+            file: new File([blob], name, { type })
+        });
         created++;
     }
 

@@ -52,5 +52,23 @@
     },
     "pixels": {
         "message": "px (0 = unlimited)"
+    },
+    "sectionFileNames": {
+        "message": "File names"
+    },
+    "filename_prefix": {
+        "message": "File name prefix:"
+    },
+    "filename_scheme": {
+        "message": "Numbering:"
+    },
+    "filename_scheme_counter": {
+        "message": "Numbered (1, 2, 3 …)"
+    },
+    "filename_scheme_timestamp": {
+        "message": "Date and time"
+    },
+    "filename_preview": {
+        "message": "Example:"
     }
 }

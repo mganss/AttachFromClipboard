@@ -7,6 +7,7 @@ import {
   getSettings
 } from "../settings.mjs";
 import { canEncode } from "../images.mjs";
+import { buildUniqueName, getExtension, getFileNameSettings, sanitizePrefix } from "../filenames.mjs";
 
 const FORMAT_LABELS = {
   "image/jpeg": "JPEG (.jpg)",
@@ -29,6 +30,9 @@ function localize() {
   }
   for (let element of document.querySelectorAll("[data-l10n-title]")) {
     element.title = browser.i18n.getMessage(element.getAttribute("data-l10n-title"));
+  }
+  for (let element of document.querySelectorAll("[data-l10n-label]")) {
+    element.label = browser.i18n.getMessage(element.getAttribute("data-l10n-label"));
   }
 }
 
@@ -93,6 +97,7 @@ updateQualityVisibility();
 elements.imageFormat.addEventListener("change", async event => {
   await save({ imageFormat: event.target.value });
   updateQualityVisibility();
+  updatePreview();
 });
 
 elements.imageQuality.addEventListener("input", () => {
@@ -106,4 +111,38 @@ elements.maxDimension.addEventListener("change", async event => {
   let value = clampMaxDimension(event.target.value);
   event.target.value = value;
   await save({ maxDimension: value });
+});
+
+// File names.
+const filenamePrefix = document.getElementById("filename_prefix");
+const filenameScheme = document.getElementById("filename_scheme");
+
+let fileNameSettings = await getFileNameSettings();
+filenamePrefix.value = fileNameSettings.prefix;
+filenameScheme.value = fileNameSettings.scheme;
+
+// Show what the next attachment would be called.
+function updatePreview() {
+  let format = elements.imageFormat.value;
+  let extension = format == KEEP_ORIGINAL ? "png" : getExtension(format);
+  document.getElementById("filename_preview").textContent = buildUniqueName({
+    prefix: sanitizePrefix(filenamePrefix.value),
+    scheme: filenameScheme.value,
+    extension,
+    takenNames: new Set()
+  });
+}
+updatePreview();
+
+filenamePrefix.addEventListener("input", updatePreview);
+filenamePrefix.addEventListener("change", async event => {
+  let value = sanitizePrefix(event.target.value);
+  event.target.value = value;
+  await save({ filename_prefix: value });
+  updatePreview();
+});
+
+filenameScheme.addEventListener("change", async event => {
+  await save({ filename_scheme: event.target.value });
+  updatePreview();
 });

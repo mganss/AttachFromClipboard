@@ -35,6 +35,28 @@
     <p class="hint" data-l10n-content="maxDimensionHint"></p>
   </section>
 
+  <section>
+    <h2 data-l10n-content="sectionFileNames"></h2>
+
+    <div class="row">
+      <label for="filename_prefix" data-l10n-content="filename_prefix"></label>
+      <input type="text" id="filename_prefix" maxlength="60" spellcheck="false">
+    </div>
+
+    <div class="row">
+      <label for="filename_scheme" data-l10n-content="filename_scheme"></label>
+      <select id="filename_scheme">
+        <option value="counter" data-l10n-label="filename_scheme_counter"></option>
+        <option value="timestamp" data-l10n-label="filename_scheme_timestamp"></option>
+      </select>
+    </div>
+
+    <div class="row">
+      <span data-l10n-content="filename_preview"></span>
+      <code id="filename_preview"></code>
+    </div>
+  </section>
+
 </body>
 
 </html>
