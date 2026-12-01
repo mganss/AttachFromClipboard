@@ -72,14 +72,32 @@ async function readClipboard(supportedTypes) {
     }
 }
 
+/** The last queued paste per compose tab id. */
+const pasteQueues = new Map();
+
 /**
  * Creates attachments in the given compose tab from the current clipboard
- * content.
+ * content. Pastes into the same tab run one after another, so each one sees
+ * the attachments (and names) the previous one added.
  *
  * @param {object} tab - The compose tab.
  * @returns {Promise<number>} the number of attachments created.
  */
-export async function insertFromClipboard(tab) {
+export function insertFromClipboard(tab) {
+    let previous = pasteQueues.get(tab.id) ?? Promise.resolve();
+    // A failed paste must not block the next one; its caller handles the error.
+    let current = previous.catch(() => { }).then(() => pasteIntoTab(tab));
+    pasteQueues.set(tab.id, current);
+    let cleanUp = () => {
+        if (pasteQueues.get(tab.id) === current) {
+            pasteQueues.delete(tab.id);
+        }
+    };
+    current.then(cleanUp, cleanUp);
+    return current;
+}
+
+async function pasteIntoTab(tab) {
     if (tab.type != "messageCompose") {
         return 0;
     }
