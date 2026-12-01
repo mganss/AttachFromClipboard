@@ -1,5 +1,5 @@
 import { getSettings, KEEP_ORIGINAL } from "./settings.mjs";
-import { canEncode, transcodeImage } from "./images.mjs";
+import { canEncode, normalizeImageType, transcodeImage } from "./images.mjs";
 import { buildUniqueName, getExtension, getFileNameSettings } from "./filenames.mjs";
 
 /**
@@ -72,28 +72,21 @@ async function readClipboard(supportedTypes) {
     }
 }
 
-/** The last queued paste per compose tab id. */
-const pasteQueues = new Map();
+/** Settles when the last queued paste has finished; never rejects. */
+let pasteQueue = Promise.resolve();
 
 /**
  * Creates attachments in the given compose tab from the current clipboard
- * content. Pastes into the same tab run one after another, so each one sees
- * the attachments (and names) the previous one added.
+ * content. Pastes run one after another, so each one sees the attachments
+ * (and names) the previous one added.
  *
  * @param {object} tab - The compose tab.
  * @returns {Promise<number>} the number of attachments created.
  */
 export function insertFromClipboard(tab) {
-    let previous = pasteQueues.get(tab.id) ?? Promise.resolve();
+    let current = pasteQueue.then(() => pasteIntoTab(tab));
     // A failed paste must not block the next one; its caller handles the error.
-    let current = previous.catch(() => { }).then(() => pasteIntoTab(tab));
-    pasteQueues.set(tab.id, current);
-    let cleanUp = () => {
-        if (pasteQueues.get(tab.id) === current) {
-            pasteQueues.delete(tab.id);
-        }
-    };
-    current.then(cleanUp, cleanUp);
+    pasteQueue = current.catch(() => { });
     return current;
 }
 
@@ -162,15 +155,16 @@ async function pasteIntoTab(tab) {
  * Returns the untouched blob if no conversion is necessary or possible.
  */
 async function convertIfNeeded(blob, sourceType, settings) {
-    let targetType = settings.imageFormat == KEEP_ORIGINAL ? sourceType : settings.imageFormat;
-    if (targetType == "image/jpg") {
-        targetType = "image/jpeg";
-    }
-    let normalizedSource = sourceType == "image/jpg" ? "image/jpeg" : sourceType;
+    let normalizedSource = normalizeImageType(sourceType);
+    let targetType = settings.imageFormat == KEEP_ORIGINAL
+        ? normalizedSource
+        : normalizeImageType(settings.imageFormat);
 
     let needsFormatChange = targetType != normalizedSource;
     let needsScaling = settings.maxDimension > 0;
 
+    // Fast path that skips decoding. Whether an image already fits the size
+    // limit is only known after decoding, so transcodeImage() checks that.
     if (!needsFormatChange && !needsScaling) {
         return { blob, type: normalizedSource };
     }
@@ -187,6 +181,7 @@ async function convertIfNeeded(blob, sourceType, settings) {
 
     try {
         let converted = await transcodeImage(blob, {
+            sourceType: normalizedSource,
             type: targetType,
             quality: settings.imageQuality,
             maxDimension: settings.maxDimension

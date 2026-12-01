@@ -7,6 +7,14 @@ import { LOSSY_IMAGE_FORMATS } from "./settings.mjs";
 
 const PROBE_CANVAS_SIZE = 2;
 
+/**
+ * image/jpg is not a real media type: a canvas asked for it would silently produce
+ * a PNG. Maps it to image/jpeg and returns every other type unchanged.
+ */
+export function normalizeImageType(type) {
+    return type == "image/jpg" ? "image/jpeg" : type;
+}
+
 /** canEncode() builds a canvas, so its answers are worth remembering. */
 const encoderSupport = new Map();
 
@@ -104,18 +112,16 @@ async function decode(blob) {
  *
  * @param {Blob} blob - Source image.
  * @param {object} options
+ * @param {string} options.sourceType - Media type of `blob` (its clipboard flavour).
  * @param {string} options.type - Target media type.
  * @param {number} options.quality - 0.1 - 1.0, ignored for lossless formats.
  * @param {number} options.maxDimension - Longest edge in px, 0 to keep the size.
  * @returns {Promise<Blob>} the re-encoded image, or `blob` itself if it already has the
  *   requested type and needs no scaling.
  */
-export async function transcodeImage(blob, { type, quality, maxDimension }) {
-    // image/jpg is not a real media type, the canvas would silently produce a PNG.
-    if (type == "image/jpg") {
-        type = "image/jpeg";
-    }
-    let sourceType = blob.type == "image/jpg" ? "image/jpeg" : blob.type;
+export async function transcodeImage(blob, { sourceType, type, quality, maxDimension }) {
+    sourceType = normalizeImageType(sourceType);
+    type = normalizeImageType(type);
 
     let bitmap = await decode(blob);
     try {
