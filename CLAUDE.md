@@ -42,9 +42,12 @@ command (manifest: `Ctrl+Shift+I`). User documentation: README.
 - Storage keys (`browser.storage.local`): `imageFormat`, `imageQuality`, `maxDimension` (via `settings.mjs`),
   `filename_prefix`, `filename_scheme` (via `filenames.mjs`). The two styles come from two different upstream PRs.
   Do not rename stored keys without a migration in `getSettings()` or `getFileNameSettings()`.
-- Build: `npx gulp` zips `clipboard@ganss.org/**` to `clipboard.xpi` in the repo root (gitignored). Every file in
-  that folder ships, so never put dev files, tests or notes there. Node is not installed on this machine (checked
-  2026-12-01); ask before installing anything (G4.1).
+- Build: upstream's `npx gulp` zips `clipboard@ganss.org/**` to `clipboard.xpi` in the repo root (gitignored). The
+  fork adds `npm run build` (`dist/attach-from-clipboard-<version>.xpi`, reproducible, only git-known files) and
+  `npm run install-xpi -- <profile>` (copies it into a closed profile). Both are dependency-free and adapted from
+  WebFlock (`scripts/`; `scripts/lib/profiles.js` is an unchanged copy). Keep gulp for upstream. Every file in
+  the add-on folder ships, so never put dev files, tests or notes there. Node is not installed on this machine
+  (checked 2026-12-01); ask before installing anything (G4.1).
 
 ## Experiment `AttachMenu`
 <!-- Source: concepts from ../webflock/CLAUDE.md (Experiments, raising versions), adapted 2026-12-01. -->
@@ -100,9 +103,45 @@ command (manifest: `Ctrl+Shift+I`). User documentation: README.
 - Suggested, not yet set up, and needing approval (G4.1): unit tests for the pure modules (`filenames.mjs`,
   `settings.mjs` clamping and migration) with `node --test`; a test that the locales agree; possibly
   Marionette-driven end-to-end tests as in WebFlock.
-- For each change that would become a commit: `/simplify`, then `/code-review`, sized by changed lines (< 50 none,
-  50–199 low, 200–499 medium, ≥ 500 high). Use at least medium if `api/AttachMenu/` changed. Run `/security-review`
-  if clipboard handling, permissions or the Experiment changed.
+
+## Reviews
+<!-- Source: own rule, added 2026-12-01 (simplify always, code review by lines changed). -->
+When a task is done, and before proposing a commit, review its changes in this order:
+1. **Always** run `/simplify` and apply its fixes, also for small changes.
+2. Run `/code-review` at a level set by the lines the task changed. Count added plus deleted lines with
+   `git diff --numstat HEAD` (plus new untracked files, e.g. via `git add -N`), leaving out `package-lock.json`.
+   Docs-only changes (`*.md`) count half.
+
+   | Lines changed | `/code-review` level |
+   |---------------|----------------------|
+   | < 50          | none                 |
+   | 50–199        | low                  |
+   | 200–499       | medium               |
+   | 500–1499      | high                 |
+   | ≥ 1500        | xhigh                |
+
+   Use at least medium if `api/AttachMenu/` (the privileged Experiment) or `manifest.json` changed.
+3. Run `/security-review` if clipboard handling, permissions, the Experiment, or scripts that write outside the
+   repo (e.g. `install-xpi`) changed.
+4. Fix the findings, run the checks again, then report the line count, the levels used and what was fixed or
+   skipped.
+
+## Versioning
+<!-- Source: own rule, added 2026-12-01 (2.3 → 2.4 for upstream PRs #34 and #35). -->
+- Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) in spirit. Upstream uses two
+  parts (`MAJOR.MINOR`, e.g. `2.4`); keep that format unless the user decides otherwise. The only place for the
+  version is `manifest.json` (see Stack and layout).
+- With every commit you propose or make, check whether the version fits and suggest a bump:
+  - **major** for breaking changes, e.g. a removed feature or setting, a setting key renamed without migration,
+    behaviour users rely on changed incompatibly, or a raised `strict_min_version`;
+  - **minor** for new features or new options that keep existing behaviour or migrate it;
+  - none for changes without user-facing effect: docs, dev scripts, refactoring. A user-facing bug fix also gets a
+    minor bump while the version has two parts.
+- Bump at most once per release: if the current version has not been released yet (no tag, not on AMO), and the
+  pending bump already covers the change, do not bump again. Commit the bump on its own, with a message saying
+  why (e.g. `Bump version to 2.4 for …`), before any further code is committed.
+- History: 2.4 (2026-12-01) is the fork's first own version, for upstream PRs #34 and #35. Upstream may release
+  a different 2.4; check `upstream/master` before releasing.
 
 ## Known issues
 <!-- Source: own analysis of the code, added 2026-12-01. -->

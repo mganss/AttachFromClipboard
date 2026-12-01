@@ -52,6 +52,21 @@ In Thunderbird, go to Tools → Add-ons → Extensions and search for "Clipboard
 
 You can also download the add-on from its [detail page at Mozilla](https://addons.mozilla.org/thunderbird/addon/attach-from-clipboard/) and then install using the [instructions here](http://kb.mozillazine.org/Extensions_(Thunderbird)).
 
+### Local installation from source
+
+Needs Node.js (no npm dependencies):
+
+```sh
+npm run build                  # dist/attach-from-clipboard-<version>.xpi
+npm run install-xpi            # list your Thunderbird profiles
+npm run install-xpi -- default # build and install into that profile (Thunderbird must be closed)
+```
+
+`install-xpi` copies the package to `<profile>/extensions/clipboard@ganss.org.xpi`, replacing an installed version.
+After a first install, Thunderbird may not ask anything: open *Add-ons and Themes* and enable the add-on there. The
+package is not signed; Thunderbird does not require signatures. Alternatively install the XPI by hand: *Add-ons and
+Themes* → gear icon → *Install Add-on From File…*.
+
 ## Attach a screenshot (Windows)
 
 1. Press <kbd>PrtSc</kbd> (full desktop, <kbd>Alt+PrtSc</kbd> for active window only)
