@@ -16,6 +16,8 @@ export function thunderbirdHomes(platform = process.platform, env = process.env,
   return [
     path.join(home, ".thunderbird"),
     path.join(home, "snap", "thunderbird", "common", ".thunderbird"),
+    // Newer Ubuntu snaps keep profiles in the revision's folder; "current" links to the active revision.
+    path.join(home, "snap", "thunderbird", "current", ".config", "thunderbird"),
     path.join(home, ".var", "app", "org.mozilla.Thunderbird", ".thunderbird"),
   ];
 }
