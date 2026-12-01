@@ -14,11 +14,30 @@ browser.windows.onCreated.addListener(async window => {
     }
 });
 
+/**
+ * Attaches the clipboard content to the tab and tells the user if that fails,
+ * instead of leaving an unhandled rejection in the background page.
+ */
+async function attachFromClipboard(tab) {
+    try {
+        await clipboard.insertFromClipboard(tab);
+    } catch (e) {
+        console.error("Attach from Clipboard: attaching failed", e);
+        let message = browser.i18n.getMessage("errorMessage");
+        await browser.notifications.create({
+            type: "basic",
+            title: browser.i18n.getMessage("errorTitle"),
+            message: e?.message ? `${message}: ${e.message}` : message,
+            iconUrl: "assets/icon.svg"
+        });
+    }
+}
+
 messenger.commands.onCommand.addListener((name, tab) => {
     if (name == "insert_from_clipboard") {
-        clipboard.insertFromClipboard(tab);
+        attachFromClipboard(tab);
     }
 })
 messenger.AttachMenu.onClicked.addListener(tab => {
-    clipboard.insertFromClipboard(tab);
+    attachFromClipboard(tab);
 });

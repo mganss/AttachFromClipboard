@@ -80,15 +80,16 @@ command (manifest: `Ctrl+Shift+I`). User documentation: README.
   machine-translate into `cs` without asking.
 - The options page localises `data-l10n-content` (text), `data-l10n-title` and `data-l10n-label` (for `<option>`)
   in `localize()` in `options/options.js`.
-- Unused keys: `errorMessage` and `errorTitle` (only as the command's description) date from before the error
-  display was removed. Leave them until there is an error display again.
+- `errorTitle` and `errorMessage` are used by the error notification in `background.js` (`errorTitle` also as the
+  command's description).
 
 ## Security
 <!-- Source: concept from ../webflock/CLAUDE.md (untrusted data), adapted 2026-12-01. -->
 - Clipboard content is untrusted. It is only ever attached as a file, never rendered. Keep it that way: never insert
   clipboard HTML into the options page or a compose body, and use `textContent` instead of `innerHTML` for any text
   that does not come from the add-on's own locale files.
-- Keep permissions minimal (`clipboardRead`, `compose`, `menus`, `storage`). A new permission needs the user's
+- Keep permissions minimal (`clipboardRead`, `compose`, `menus`, `notifications`, `storage`; `notifications`
+  added by the fork for error messages). A new permission needs the user's
   approval and a README note, because AMO shows permissions to users.
 
 ## Checks
@@ -145,8 +146,7 @@ When a task is done, and before proposing a commit, review its changes in this o
 
 ## Known issues
 <!-- Source: own analysis of the code, added 2026-12-01. -->
-- `background.js` calls `insertFromClipboard()` without handling errors. A failure (e.g. clipboard read rejected)
-  is an unhandled rejection, and the user gets no feedback.
+- None known.
 
 ## Working agreement (for Claude)
 <!-- Source: own rule, adapted from ../webflock/CLAUDE.md, added 2026-12-01. -->

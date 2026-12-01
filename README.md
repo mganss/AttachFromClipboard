@@ -47,6 +47,11 @@ The options have a new "File names" section:
 * Names are always unique within a message. Previously, removing an attachment and pasting again could reuse a name
   that was still in use. The counter is per file type, so an image and a text snippet can both be `-1`.
 
+### Error messages
+
+If attaching from the clipboard fails, a system notification says so, with the reason. This needs the additional
+permission "Display notifications to you", which Thunderbird asks for when installing or updating.
+
 ## Installation
 
 In Thunderbird, go to Tools → Add-ons → Extensions and search for "Clipboard" in the search box in the upper right-hand corner. In the result list, click Install on the right side.
