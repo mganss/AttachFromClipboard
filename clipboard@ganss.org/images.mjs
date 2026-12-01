@@ -107,17 +107,25 @@ async function decode(blob) {
  * @param {string} options.type - Target media type.
  * @param {number} options.quality - 0.1 - 1.0, ignored for lossless formats.
  * @param {number} options.maxDimension - Longest edge in px, 0 to keep the size.
- * @returns {Promise<Blob>} the re-encoded image.
+ * @returns {Promise<Blob>} the re-encoded image, or `blob` itself if it already has the
+ *   requested type and needs no scaling.
  */
 export async function transcodeImage(blob, { type, quality, maxDimension }) {
     // image/jpg is not a real media type, the canvas would silently produce a PNG.
     if (type == "image/jpg") {
         type = "image/jpeg";
     }
+    let sourceType = blob.type == "image/jpg" ? "image/jpeg" : blob.type;
 
     let bitmap = await decode(blob);
     try {
         let { width, height } = scaledSize(bitmap.width, bitmap.height, maxDimension);
+
+        // Already in the requested format and within the size limit: re-encoding
+        // would only lose quality and could make the file larger.
+        if (type == sourceType && width == bitmap.width && height == bitmap.height) {
+            return blob;
+        }
 
         let canvas = document.createElement("canvas");
         canvas.width = width;
