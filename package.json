@@ -7,6 +7,8 @@
     "gulp-zip": "^6.0.0"
   },
   "scripts": {
+    "build": "node scripts/build-xpi.js",
+    "install-xpi": "node scripts/install-xpi.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "author": "Michael Ganss",
