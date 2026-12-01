@@ -5,7 +5,8 @@ it easy to attach screenshots without a detour into a graphics program. Works fo
 
 The following media types are supported:
 
-* Images (png, jpg, gif), preferred format can be selected though option (defaults to png)
+* Images (png, jpg, gif, webp, avif): kept in the clipboard's format by default; a target format, quality and
+  size limit can be set in the options (see [Changes in this fork](#changes-in-this-fork))
 * HTML (e.g. by copying from a browser)
 * Text
 * URLs
@@ -70,7 +71,8 @@ Themes* → gear icon → *Install Add-on From File…*.
 ## Attach a screenshot (Windows)
 
 1. Press <kbd>PrtSc</kbd> (full desktop, <kbd>Alt+PrtSc</kbd> for active window only)
-2. Press <kbd>Ctrl+Alt+Insert</kbd> in compose message window in Thunderbird
+2. Press <kbd>Ctrl+Shift+I</kbd> in compose message window in Thunderbird (the shortcut can be changed under
+   Add-ons and Themes → gear icon → *Manage Extension Shortcuts*)
 
 ## License
 

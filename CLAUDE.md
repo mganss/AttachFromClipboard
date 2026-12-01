@@ -147,9 +147,6 @@ When a task is done, and before proposing a commit, review its changes in this o
 <!-- Source: own analysis of the code, added 2026-12-01. -->
 - `background.js` calls `insertFromClipboard()` without handling errors. A failure (e.g. clipboard read rejected)
   is an unhandled rejection, and the user gets no feedback.
-- README is out of date. It says the shortcut is `Ctrl+Alt+Insert` (manifest: `Ctrl+Shift+I`), that images
-  default to PNG (now: keep the clipboard's format), and it describes none of the quality, size limit or file name
-  options.
 
 ## Working agreement (for Claude)
 <!-- Source: own rule, adapted from ../webflock/CLAUDE.md, added 2026-12-01. -->
