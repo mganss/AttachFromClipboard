@@ -61,10 +61,10 @@ The default shortcut is <kbd>Ctrl+Alt+Insert</kbd> again, as upstream chose in J
 to <kbd>Ctrl+Shift+I</kbd> unintentionally; in the main window, that also opens the Developer Tools. Keyboards
 without an Insert key: set your own shortcut (see [Attach a screenshot](#attach-a-screenshot-windows)).
 
-### Thunderbird 128 to 159
+### Thunderbird 128 to 161
 
-Runs on Thunderbird 128 ESR up to Thunderbird 159 (upstream: up to 156). Tested with 128.14.0esr, 153.7.0esr
-and 159.0.
+Runs on Thunderbird 128 ESR up to Thunderbird 161 (upstream: up to 156). Tested with 128.14.0esr, 153.7.0esr,
+159.0, 160.0 and 161.0.
 
 If *Add-ons and Themes* says the add-on "was disabled because it uses legacy APIs", your Thunderbird suppresses
 add-ons with Experiment APIs (the menu entries of this add-on are one;

@@ -19,9 +19,9 @@ command (manifest: `Ctrl+Alt+Insert`, see Versioning history). User documentatio
   otherwise.
 
 ## Stack and layout
-<!-- Source: own analysis of the code, added 2026-12-01. -->
+<!-- Source: own analysis of the code, added 2026-12-01, updated 2026-12-02 (161). -->
 - MV2 MailExtension. Add-on ID `clipboard@ganss.org`: never change it, because AMO updates and stored settings
-  depend on it. Version range is `strict_min_version` 128.0 to `strict_max_version` 159.* (fork; upstream 156.*).
+  depend on it. Version range is `strict_min_version` 128.0 to `strict_max_version` 161.* (fork; upstream 156.*).
   Only use APIs that exist in the minimum version.
 - `manifest.json` is the only place for the add-on version. The `version` in `package.json` is unrelated; do not
   sync or bump it.
@@ -50,7 +50,8 @@ command (manifest: `Ctrl+Alt+Insert`, see Versioning history). User documentatio
   each call with `. ~/.nvm/nvm.sh && nvm use 24 >/dev/null &&` (shell state does not persist).
 
 ## Experiment `AttachMenu`
-<!-- Source: concepts from ../webflock/CLAUDE.md (Experiments, raising versions), adapted 2026-12-01. -->
+<!-- Source: concepts from ../webflock/CLAUDE.md (Experiments, raising versions), adapted 2026-12-01; tested
+     versions updated 2026-12-02 (omni.ja of 161.0). -->
 - The add-on's only privileged code. It injects three `menuitem`s via XUL strings into every compose window and
   emits `onClicked` with the active tab. It is a stop-gap until the `menus` API offers contexts for the composer's
   attach menu. Keep it minimal and prefer WebExtension APIs for anything new.
@@ -58,8 +59,8 @@ command (manifest: `Ctrl+Alt+Insert`, see Versioning history). User documentatio
   `#button-attachPopup_attachPageItem`, `#menu_AttachPopup` and its entry with `command="cmd_attachPage"`,
   `#msgComposeAttachmentListContext`, `#attachmentListContext_attachPageItem`, `window.MozXULElement`,
   `Services.wm.getEnumerator("msgcompose")`.
-- `npm test` checks that the menu entries are injected (see Checks). Tested versions, 2026-12-01: 128.14.0esr,
-  153.7.0esr and 159.0; the internals also exist in 160.0b5.
+- `npm test` checks that the menu entries are injected (see Checks). Tested versions, 2026-12-02: 128.14.0esr,
+  153.7.0esr, 159.0, 160.0 and 161.0.
 - Thunderbird 153 and later have no `Node.ownerGlobal`: use `ownerDocument.defaultView` (the current code uses
   neither).
 - Experiment schemas get no defaults: set every key the code needs explicitly.
@@ -97,15 +98,16 @@ command (manifest: `Ctrl+Alt+Insert`, see Versioning history). User documentatio
   approval and a README note, because AMO shows permissions to users.
 
 ## Checks
-<!-- Source: own rule and concepts from ../webflock/CLAUDE.md (tests, reviews), added 2026-12-01. -->
+<!-- Source: own rule and concepts from ../webflock/CLAUDE.md (tests, reviews), added 2026-12-01, updated
+     2026-12-02 (161.0). -->
 - `npm test` (`tests/e2e/paste.test.js`, Node's `node:test`, Marionette client copied from WebFlock) builds the
   XPI, starts `$THUNDERBIRD_BIN` from a Mozilla archive under `xvfb-run` (the headless clipboard of 128 and 153
   holds no images; Xvfb also keeps the user's clipboard untouched) with a fresh profile, and checks: add-on active,
   the three menu entries, pasting text and a PNG each adds one attachment with the expected name and type, and the
   shortcut is bound to Ctrl+Alt+Insert and attaches on a real key press. It does not cover the settings. Run it
-  for every change to the add-on, on 159.0 at least, and on all tested versions for manifest or Experiment
-  changes. Example:
-  `. ~/.nvm/nvm.sh && nvm use 24 >/dev/null && THUNDERBIRD_BIN=../webflock/.cache/thunderbird/tb-159.0/thunderbird/thunderbird npm test`.
+  for every change to the add-on, on the newest tested version (see Experiment) at least, and on all tested
+  versions for manifest or Experiment changes. Example:
+  `. ~/.nvm/nvm.sh && nvm use 24 >/dev/null && THUNDERBIRD_BIN=../webflock/.cache/thunderbird/tb-161.0/thunderbird/thunderbird npm test`.
   There is no CI.
 - In addition, check every change like this, and mark anything else "unverified":
   - `node --check` every changed JS file (`.mjs` too);
@@ -139,7 +141,7 @@ When a task is done, and before proposing a commit, review its changes in this o
 
 ## Versioning
 <!-- Source: own rule, added 2026-12-01 (2.3 → 2.4 for upstream PRs #34 and #35); bump in the changed commit and
-     tags: user's decision, 2026-12-01. -->
+     tags: user's decision, 2026-12-01; 2.8 added 2026-12-02. -->
 - Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) in spirit. Upstream uses two
   parts (`MAJOR.MINOR`, e.g. `2.4`); keep that format unless the user decides otherwise. The only place for the
   version is `manifest.json` (see Stack and layout).
@@ -158,24 +160,25 @@ When a task is done, and before proposing a commit, review its changes in this o
 - History (tags `vX.Y` on the fork): 2.3 = upstream's last version. 2.4 (2026-12-01) is the fork's first own
   version, for upstream PRs #34 and #35. 2.5 (2026-12-01) adds the fixes found by code review (no needless
   re-encoding, queued pastes, error notification, README corrections). 2.6 (2026-12-01) supports Thunderbird up to
-  159. 2.7 (2026-12-01) restores upstream's default shortcut
-  Ctrl+Alt+Insert (issue #22); minor by the user's decision, although it changes the default for users of
-  Ctrl+Shift+I. Shortcut history: Alt+Shift+V; Ctrl+Alt+V (2020, #6); Ctrl+Alt+Insert, with Ctrl+Alt+V kept (Jan
-  2025, #19: Ctrl+Alt+V types `@` on Czech layouts, AltGr = Ctrl+Alt); Ctrl+Shift+I (Mar 2025 rewrite, not
-  intended). Do not go back to Ctrl+Alt+V. Upstream may release different 2.4–2.7 versions; check
-  `upstream/master` before releasing.
+  159. 2.7 (2026-12-01) restores upstream's default shortcut Ctrl+Alt+Insert (issue #22); minor by the user's
+  decision, although it changes the default for users of Ctrl+Shift+I. 2.8 (2026-12-02) supports Thunderbird up
+  to 161. Upstream may release different 2.4–2.8 versions; check `upstream/master` before releasing.
+- Shortcut history: Alt+Shift+V; Ctrl+Alt+V (2020, #6); Ctrl+Alt+Insert, with Ctrl+Alt+V kept (Jan 2025, #19:
+  Ctrl+Alt+V types `@` on Czech layouts, AltGr = Ctrl+Alt); Ctrl+Shift+I (Mar 2025 rewrite, not intended). Do not
+  go back to Ctrl+Alt+V.
 
 ## Known issues
-<!-- Sources: own analysis of the code and of Thunderbird 128–160b5 (omni.ja), added 2026-12-01; suppression:
-     https://bugzilla.mozilla.org/show_bug.cgi?id=2018246, upstream issue #32, Topicbox addons group "Disabling
-     Experiment APIs on the Release Channel: Plan for Thunderbird 153" (via thunderbird-mail.de forum thread 98311),
+<!-- Sources: own analysis of the code and of Thunderbird 128–161.0 (omni.ja), added 2026-12-01, updated
+     2026-12-02; suppression: https://bugzilla.mozilla.org/show_bug.cgi?id=2018246, upstream issue #32, Topicbox
+     addons group "Disabling Experiment APIs on the Release Channel: Plan for Thunderbird 153" (via
+     thunderbird-mail.de forum thread 98311),
      https://blog.thunderbird.net/2026/06/thunderbird-monthly-development-digest-june-2026/ (2026-12-01). -->
 - Experiment suppression ([Bug 2018246](https://bugzilla.mozilla.org/show_bug.cgi?id=2018246)): Thunderbird can
-  block add-ons with `experiment_apis` (pref `extensions.experiments.suppressed`, off by default in 128–160b5;
+  block add-ons with `experiment_apis` (pref `extensions.experiments.suppressed`, off by default in 128–161.0;
   workaround `extensions.experiments.allowed`, in the README). Thunderbird's plan (Topicbox "Disabling Experiment
   APIs on the Release Channel: Plan for Thunderbird 153", postponed by a year in the June 2026 development digest):
   Release refuses Experiments from about 2027, ESR keeps them. The `menus` API has no context for the compose
-  Attach menu yet (checked up to 160.0b5). Decision 2026-12-01: keep the Experiment; revisit when suppression
+  Attach menu yet (checked up to 161.0). Decision 2026-12-01: keep the Experiment; revisit when suppression
   reaches Release or such a context exists (then a WebExtension-only build or replacing the Experiment).
 
 ## Working agreement (for Claude)
