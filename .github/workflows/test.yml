@@ -1,0 +1,100 @@
+# Runs the end-to-end test (npm test, tests/e2e/) in Thunderbird from Mozilla's archive under
+# xvfb-run, plus the static checks. Fixed versions (see CLAUDE.md § Checks for how to pick and
+# update them): strict_min_version, the current ESR, the current Release, and the current beta to
+# catch upcoming breakage early. Adapted from WebFlock's .gitlab-ci.yml and
+# scripts/ci/install-thunderbird.sh.
+
+name: Test
+
+on:
+  push:
+    paths-ignore: ["**.md"]
+  pull_request:
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+# A new push cancels the older run of the same branch or pull request.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Syntax of the JavaScript files
+        run: git ls-files '*.js' '*.mjs' | xargs -n1 node --check
+      - name: JSON files parse
+        run: git ls-files 'clipboard@ganss.org/*.json' | xargs -n1 python3 -m json.tool >/dev/null
+
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # version, archive (.tar.bz2 up to 134, .tar.xz since 135) and its SHA-256 from the
+        # release's SHA256SUMS (linux-x86_64/en-US/...).
+        include:
+          - version: 128.14.0esr # strict_min_version
+            archive: tar.bz2
+            sha256: 54b0de5c49f8925dca69508c605200eb658ea16cb044b57c2a60bbb7ec89a592
+          - version: 153.8.0esr # THUNDERBIRD_ESR
+            archive: tar.xz
+            sha256: 1c3031bdbe4c2f48cfdbeb4827fb5d65f8dfc4d53a1f68ddc02d235df2209cb7
+          - version: "161.0" # LATEST_THUNDERBIRD_VERSION, strict_max_version
+            archive: tar.xz
+            sha256: dabba4ad768d14d3d840947ed966377a0978e3c16546fe429ac371ca2ae5c055
+          - version: 162.0b4 # LATEST_THUNDERBIRD_DEVEL_VERSION
+            archive: tar.xz
+            sha256: 9af03b0c33a9e7c50789ac3fc8b2aa5db4f8bf0fe0f31bcc807381970b82481a
+            devel: true
+    name: e2e (Thunderbird ${{ matrix.version }})
+    # A failing beta shows as a failed job but does not fail the run.
+    continue-on-error: ${{ matrix.devel == true }}
+    env:
+      VERSION: ${{ matrix.version }}
+      ARCHIVE: .cache/thunderbird/thunderbird-${{ matrix.version }}.${{ matrix.archive }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Install Xvfb and the libraries Thunderbird needs
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb libgtk-3-0t64 libasound2t64 \
+            libdbus-glib-1-2 libx11-xcb1 libxtst6 >/dev/null
+      # Only the download is cached; it is checked against the SHA-256 on every run.
+      - uses: actions/cache@v4
+        with:
+          path: .cache/thunderbird
+          key: thunderbird-${{ matrix.version }}
+      - name: Download and unpack Thunderbird ${{ matrix.version }}
+        run: |
+          if [ ! -f "$ARCHIVE" ]; then
+            mkdir -p .cache/thunderbird
+            curl -fsSL -o "$ARCHIVE" \
+              "https://archive.mozilla.org/pub/thunderbird/releases/$VERSION/linux-x86_64/en-US/${ARCHIVE##*/}"
+          fi
+          echo "${{ matrix.sha256 }}  $ARCHIVE" | sha256sum -c -
+          dir="$RUNNER_TEMP/thunderbird-$VERSION"
+          mkdir -p "$dir"
+          tar -xf "$ARCHIVE" -C "$dir"
+          "$dir/thunderbird/thunderbird" --version
+          echo "THUNDERBIRD_BIN=$dir/thunderbird/thunderbird" >> "$GITHUB_ENV"
+      # Thunderbird disables the add-on above strict_max_version; lift it for the beta only.
+      - name: Lift strict_max_version for the beta
+        if: matrix.devel
+        run: |
+          sed -i -E 's/("strict_max_version": )"[^"]*"/\1"*"/' clipboard@ganss.org/manifest.json
+          grep -F '"strict_max_version": "*"' clipboard@ganss.org/manifest.json
+      - name: npm test
+        run: npm test

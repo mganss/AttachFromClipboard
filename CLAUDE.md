@@ -51,7 +51,7 @@ command (manifest: `Ctrl+Alt+Insert`, see Versioning history). User documentatio
 
 ## Experiment `AttachMenu`
 <!-- Source: concepts from ../webflock/CLAUDE.md (Experiments, raising versions), adapted 2026-12-01; tested
-     versions updated 2026-12-02 (omni.ja of 161.0). -->
+     versions updated 2026-12-03 (153.8.0esr, 162.0b4). -->
 - The add-on's only privileged code. It injects three `menuitem`s via XUL strings into every compose window and
   emits `onClicked` with the active tab. It is a stop-gap until the `menus` API offers contexts for the composer's
   attach menu. Keep it minimal and prefer WebExtension APIs for anything new.
@@ -59,8 +59,8 @@ command (manifest: `Ctrl+Alt+Insert`, see Versioning history). User documentatio
   `#button-attachPopup_attachPageItem`, `#menu_AttachPopup` and its entry with `command="cmd_attachPage"`,
   `#msgComposeAttachmentListContext`, `#attachmentListContext_attachPageItem`, `window.MozXULElement`,
   `Services.wm.getEnumerator("msgcompose")`.
-- `npm test` checks that the menu entries are injected (see Checks). Tested versions, 2026-12-02: 128.14.0esr,
-  153.7.0esr, 159.0, 160.0 and 161.0.
+- `npm test` checks that the menu entries are injected (see Checks). Tested versions, 2026-12-03: those in the CI
+  matrix (see Checks), and by hand 153.7.0esr, 159.0 and 160.0.
 - Thunderbird 153 and later have no `Node.ownerGlobal`: use `ownerDocument.defaultView` (the current code uses
   neither).
 - Experiment schemas get no defaults: set every key the code needs explicitly.
@@ -99,7 +99,7 @@ command (manifest: `Ctrl+Alt+Insert`, see Versioning history). User documentatio
 
 ## Checks
 <!-- Source: own rule and concepts from ../webflock/CLAUDE.md (tests, reviews), added 2026-12-01, updated
-     2026-12-02 (161.0). -->
+     2026-12-03 (CI on GitHub Actions, fixed versions from product-details). -->
 - `npm test` (`tests/e2e/paste.test.js`, Node's `node:test`, Marionette client copied from WebFlock) builds the
   XPI, starts `$THUNDERBIRD_BIN` from a Mozilla archive under `xvfb-run` (the headless clipboard of 128 and 153
   holds no images; Xvfb also keeps the user's clipboard untouched) with a fresh profile, and checks: add-on active,
@@ -108,7 +108,15 @@ command (manifest: `Ctrl+Alt+Insert`, see Versioning history). User documentatio
   for every change to the add-on, on the newest tested version (see Experiment) at least, and on all tested
   versions for manifest or Experiment changes. Example:
   `. ~/.nvm/nvm.sh && nvm use 24 >/dev/null && THUNDERBIRD_BIN=../webflock/.cache/thunderbird/tb-161.0/thunderbird/thunderbird npm test`.
-  There is no CI.
+- CI: `.github/workflows/test.yml` (GitHub Actions) runs `npm test` on fixed versions, each with its archive's
+  SHA-256 from the release's `SHA256SUMS`, plus `node --check` and the JSON check. The matrix holds
+  the last ESR of `strict_min_version` and, from Mozilla's product-details
+  (https://product-details.mozilla.org/1.0/thunderbird_versions.json):
+  `THUNDERBIRD_ESR` (and `THUNDERBIRD_ESR_NEXT` while set), `LATEST_THUNDERBIRD_VERSION` and
+  `LATEST_THUNDERBIRD_DEVEL_VERSION`. Update the matrix by hand when that file changes: replace entries, do not
+  add superseded versions. The beta job lifts `strict_max_version` (Thunderbird disables the add-on above it)
+  and may fail without failing the run; it warns early, it is no reason to raise `strict_max_version` (see
+  Raising the supported Thunderbird versions).
 - In addition, check every change like this, and mark anything else "unverified":
   - `node --check` every changed JS file (`.mjs` too);
   - `python3 -m json.tool` on each changed `messages.json` and on `manifest.json`;

@@ -108,6 +108,9 @@ display and clipboard stay untouched) and a Thunderbird from [Mozilla's archive]
 THUNDERBIRD_BIN=/path/to/thunderbird/thunderbird npm test   # TB_LOG=1 shows Thunderbird's output
 ```
 
+The GitHub Actions workflow `.github/workflows/test.yml` runs this test on every push and pull request that
+changes more than Markdown files, in each Thunderbird version listed in its matrix.
+
 ## Attach a screenshot (Windows)
 
 1. Press <kbd>PrtSc</kbd> (full desktop, <kbd>Alt+PrtSc</kbd> for active window only)
