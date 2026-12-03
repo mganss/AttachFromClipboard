@@ -113,6 +113,11 @@ THUNDERBIRD_BIN=/path/to/thunderbird/thunderbird npm test   # TB_LOG=1 shows Thu
 The GitHub Actions workflow `.github/workflows/test.yml` runs this test on every push and pull request that
 changes more than Markdown files, in each Thunderbird version listed in its matrix.
 
+The test also saves screenshots to `test-output/screenshots/<Thunderbird version>/` (or `$SCREENSHOT_DIR`): the
+attachment pane after pasting text, HTML and two images, the options page, and the compose window of each failed
+test (`failed-<test name>.png`). The workflow keeps them for 30 days as the artifact `screenshots-<version>` of
+each run, also when tests fail.
+
 ## Attach a screenshot (Windows)
 
 1. Press <kbd>PrtSc</kbd> (full desktop, <kbd>Alt+PrtSc</kbd> for active window only)

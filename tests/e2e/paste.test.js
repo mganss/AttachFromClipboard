@@ -2,12 +2,14 @@
 // window, and pasting from the clipboard attaches a file to the message: text, HTML and images,
 // through each entry point, with unique names, and with the image format, size limit and file
 // name settings applied. It does not cover the quality setting, the migration of old settings or
-// the options page. See README § Tests.
+// the options page's behaviour. It saves screenshots of the attachment pane, of the options page
+// and of the compose window when a test fails (tests/lib/screenshots.js). See README § Tests.
 
 import assert from "node:assert/strict";
-import { after, before, beforeEach, test } from "node:test";
+import { after, afterEach, before, beforeEach, test } from "node:test";
 import os from "node:os";
 import { buildXpi } from "../../scripts/lib/xpi.js";
+import { saveScreenshot, screenshotFolder } from "../lib/screenshots.js";
 import { startThunderbird } from "../lib/thunderbird.js";
 
 const MENU_ENTRIES = [
@@ -144,21 +146,72 @@ async function readLastImage() {
   };
 }
 
+/** The add-on's Extension object in Thunderbird. */
+function extension(id) {
+  const { ExtensionParent } = ChromeUtils.importESModule("resource://gre/modules/ExtensionParent.sys.mjs");
+  return ExtensionParent.GlobalManager.getExtension(id);
+}
+
 /**
  * Replaces the add-on's settings in browser.storage.local with `items`. Written to the storage's
  * database directly: the add-on runs in its own process, so its pages are out of reach here.
  */
 async function setSettings(id, items) {
-  const { ExtensionParent } = ChromeUtils.importESModule("resource://gre/modules/ExtensionParent.sys.mjs");
   const { ExtensionStorageIDB } = ChromeUtils.importESModule("resource://gre/modules/ExtensionStorageIDB.sys.mjs");
-  const extension = ExtensionParent.GlobalManager.getExtension(id);
-  const db = await ExtensionStorageIDB.open(ExtensionStorageIDB.getStoragePrincipal(extension));
+  const db = await ExtensionStorageIDB.open(ExtensionStorageIDB.getStoragePrincipal(extension(id)));
   try {
     await db.clear();
     await db.set(items);
   } finally {
     db.close();
   }
+}
+
+/** Resizes `win` to `width` x `height`, so pictures of different runs compare. */
+async function resizeWindow(win, { width, height }) {
+  win.resizeTo(width, height);
+  await waitFor(() => win.outerWidth == width && win.outerHeight == height, "the window to resize");
+}
+
+/**
+ * A canvas with `win` as it is drawn. Popups (open menus) are not part of it.
+ * Adapted from WebFlock's snapshot() in tests/e2e/helpers.js.
+ */
+async function drawWindow(win) {
+  // Let layout and painting settle: two frames.
+  await new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+  const bitmap = await win.browsingContext.currentWindowGlobal.drawSnapshot(
+    new win.DOMRect(0, 0, win.innerWidth, win.innerHeight),
+    1,
+    "white"
+  );
+  const canvas = newCanvas(bitmap.width, bitmap.height);
+  canvas.getContext("2d").drawImage(bitmap, 0, 0);
+  return canvas;
+}
+
+/** A PNG (data: URL) of `win` as it is drawn. */
+async function snapshot(win) {
+  return (await drawWindow(win)).toDataURL("image/png");
+}
+
+/**
+ * A snapshot() once the window no longer changes: two pictures in a row have the same pixels. For
+ * pages in the add-on's own process, whose state cannot be read from here.
+ */
+async function stableSnapshot(win) {
+  const pixels = canvas => canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+  let previous = await drawWindow(win);
+  for (let tries = 0; tries < 20; tries++) {
+    await new Promise(resolve => setTimeout(resolve, 250));
+    const current = await drawWindow(win);
+    const [a, b] = [pixels(previous), pixels(current)];
+    if (a.length == b.length && a.every((value, i) => value == b[i])) {
+      return current.toDataURL("image/png");
+    }
+    previous = current;
+  }
+  throw new Error("The window kept changing");
 }
 
 /** Waits until the message has exactly `count` attachments, each with its size filled in. */
@@ -187,8 +240,12 @@ async function pasteFromClipboard(attach = attachViaMenu) {
   return { added: bucket.itemCount - before, name, contentType, size };
 }
 
+// Large enough for the attachment pane and the options page.
+const WINDOW_SIZE = { width: 1000, height: 700 };
+
 let thunderbird;
 let addonId;
+let screenshots;
 
 before(async () => {
   // Into the temp folder: the release package in dist/ stays as `npm run build` made it.
@@ -208,7 +265,12 @@ before(async () => {
     makePng,
     readLastAttachment,
     readLastImage,
+    extension,
     setSettings,
+    resizeWindow,
+    drawWindow,
+    snapshot,
+    stableSnapshot,
     waitForAttachments,
     attachmentNames,
     pasteFromClipboard,
@@ -227,6 +289,8 @@ before(async () => {
     MailServices.compose.OpenComposeWindowWithParams(null, params);
     await waitFor(composeWindow, "the compose window");
   });
+  await thunderbird.marionette.run(size => resizeWindow(composeWindow(), size), WINDOW_SIZE);
+  screenshots = await screenshotFolder(await thunderbird.marionette.run(() => Services.appinfo.version));
 });
 
 /** Copies `text` and pastes it with File > Attach, or with the menu entry with the ID `entry`. */
@@ -249,6 +313,20 @@ beforeEach(async () => {
     await waitForAttachments(0);
   });
   await useSettings();
+});
+
+// A picture of the compose window when a test fails, to see in CI what went wrong.
+afterEach(async t => {
+  if (t.passed) {
+    return;
+  }
+  try {
+    const picture = await thunderbird.marionette.run(() => snapshot(composeWindow()));
+    await saveScreenshot(screenshots, `failed-${t.name}`, picture);
+  } catch (e) {
+    // The test's own error matters; a missing picture must not hide it.
+    t.diagnostic(`No screenshot: ${e.message}`);
+  }
 });
 
 after(async () => {
@@ -431,4 +509,44 @@ test("with date and time numbering, the name carries the time of the paste", asy
   const stamp = name.match(/^screenshot-(\d{8}-\d{6})\.txt$/)?.[1];
   assert.ok(stamp, `name: ${name}`);
   assert.ok(start <= stamp && stamp <= end, `${stamp} is between ${start} and ${end}`);
+});
+
+test("screenshot: the attachment pane after pasting text, HTML, a PNG and a JPEG", async () => {
+  await thunderbird.marionette.run(async (text, html) => {
+    copyText(text);
+    await pasteFromClipboard();
+    copyHtml(html, text);
+    await pasteFromClipboard();
+    copyImage(await makePng(64, 32));
+    await pasteFromClipboard();
+  }, TEXT, HTML);
+  await useSettings({ imageFormat: "image/jpeg" });
+  const { names, picture } = await thunderbird.marionette.run(async () => {
+    copyImage(await makePng(64, 32));
+    await pasteFromClipboard();
+    return { names: await attachmentNames(4), picture: await snapshot(composeWindow()) };
+  });
+  assert.deepEqual(names, ["clipboard-1.txt", "clipboard-1.html", "clipboard-1.png", "clipboard-1.jpg"]);
+  await saveScreenshot(screenshots, "attachments", picture);
+});
+
+test("screenshot: the options page", async () => {
+  const picture = await thunderbird.marionette.run(async (id, size) => {
+    const url = extension(id).baseURI.resolve("options/options.html");
+    const win = Services.wm.getMostRecentWindow("mail:3pane");
+    await resizeWindow(win, size);
+    const tabmail = win.document.getElementById("tabmail");
+    // In a tab of the main window, as the page is shown when opened from the Add-ons Manager.
+    const tab = tabmail.openTab("contentTab", { url });
+    try {
+      await waitFor(
+        () => tab.browser.currentURI?.spec == url && !tab.browser.webProgress?.isLoadingDocument,
+        "the options page"
+      );
+      return await stableSnapshot(win);
+    } finally {
+      tabmail.closeTab(tab);
+    }
+  }, addonId, WINDOW_SIZE);
+  await saveScreenshot(screenshots, "options", picture);
 });

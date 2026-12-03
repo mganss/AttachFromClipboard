@@ -99,3 +99,12 @@ jobs:
           grep -F '"strict_max_version": "*"' clipboard@ganss.org/manifest.json
       - name: npm test
         run: npm test
+      # Screenshots of the attachment pane and the options page, and of the compose window for
+      # each failed test (tests/lib/screenshots.js), also when tests fail.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots-${{ matrix.version }}
+          path: test-output/screenshots/
+          if-no-files-found: warn
+          retention-days: 30

@@ -101,7 +101,7 @@ command (manifest: `Ctrl+Alt+Insert`, see Versioning history). User documentatio
 ## Checks
 <!-- Source: own rule and concepts from ../webflock/CLAUDE.md (tests, reviews), added 2026-12-01, updated
      2026-12-03 (CI on GitHub Actions, fixed versions from product-details; tests for menus, HTML, names and
-     settings). -->
+     settings; screenshots). -->
 - `npm test` (`tests/e2e/paste.test.js`, Node's `node:test`, Marionette client copied from WebFlock) builds the
   XPI, starts `$THUNDERBIRD_BIN` from a Mozilla archive under `xvfb-run` (the headless clipboard of 128 and 153
   holds no images; Xvfb also keeps the user's clipboard untouched) with a fresh profile, and checks: add-on active,
@@ -111,7 +111,10 @@ command (manifest: `Ctrl+Alt+Insert`, see Versioning history). User documentatio
   background, WebP), `maxDimension` (alone and with JPEG), `filename_prefix` and `filename_scheme` apply.
   Settings are written to the add-on's storage database directly (`setSettings()`), because the add-on runs in its
   own process. It does not cover `imageQuality`, AVIF, the migration of `preferred_image_format` or the options
-  page. Run it
+  page. It saves screenshots (`tests/lib/screenshots.js`, `snapshot()` adapted from WebFlock) to
+  `test-output/screenshots/<version>/` (gitignored): `attachments.png`, `options.png` (opened in a tab, taken
+  once the picture is stable, because its state cannot be read across processes) and `failed-<test>.png` for each
+  failed test. Screenshots are for people to look at; do not compare them with reference images. Run it
   for every change to the add-on, on the newest tested version (see Experiment) at least, and on all tested
   versions for manifest or Experiment changes. Example:
   `. ~/.nvm/nvm.sh && nvm use 24 >/dev/null && THUNDERBIRD_BIN=../webflock/.cache/thunderbird/tb-161.0/thunderbird/thunderbird npm test`.
@@ -123,14 +126,17 @@ command (manifest: `Ctrl+Alt+Insert`, see Versioning history). User documentatio
   `LATEST_THUNDERBIRD_DEVEL_VERSION`. Update the matrix by hand when that file changes: replace entries, do not
   add superseded versions. The beta job lifts `strict_max_version` (Thunderbird disables the add-on above it)
   and may fail without failing the run; it warns early, it is no reason to raise `strict_max_version` (see
-  Raising the supported Thunderbird versions).
+  Raising the supported Thunderbird versions). Each e2e job uploads the screenshots as artifact
+  `screenshots-<version>` (30 days), also when tests fail.
 - In addition, check every change like this, and mark anything else "unverified":
   - `node --check` every changed JS file (`.mjs` too);
   - `python3 -m json.tool` on each changed `messages.json` and on `manifest.json`;
   - check that every `data-l10n-*` key in `options/options.html` exists in `en-US` and `de-DE`;
   - `grep` for leftover conflict markers after merges.
 - Suggested, not yet set up: unit tests for the pure modules (`filenames.mjs`, `settings.mjs` clamping and
-  migration); a test that the locales agree.
+  migration); a test that the locales agree; screenshots of the three menus opened (approved 2026-12-03 as the
+  next step: `drawSnapshot` leaves out popups, so it needs a capture of Xvfb's whole display, e.g. `xwd` or
+  ImageMagick `import`, a new system package, plus the display number from `xvfb-run`).
 
 ## Reviews
 <!-- Source: own rule, added 2026-12-01 (simplify always, code review by lines changed). -->
