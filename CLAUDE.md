@@ -59,22 +59,23 @@ command (manifest: `Ctrl+Alt+Insert`, see Versioning history). User documentatio
   `#button-attachPopup_attachPageItem`, `#menu_AttachPopup` and its entry with `command="cmd_attachPage"`,
   `#msgComposeAttachmentListContext`, `#attachmentListContext_attachPageItem`, `window.MozXULElement`,
   `Services.wm.getEnumerator("msgcompose")`.
-- `npm test` checks that the menu entries are injected (see Checks). Tested versions, 2026-12-03: those in the CI
-  matrix (see Checks), and by hand 153.7.0esr, 159.0 and 160.0.
+- `npm test` checks that the menu entries are injected (see Checks). Tested versions, 2026-12-03: the final versions
+  in the CI matrix (see Checks), and by hand 153.7.0esr, 159.0 and 160.0. The beta there is an early warning only.
 - Thunderbird 153 and later have no `Node.ownerGlobal`: use `ownerDocument.defaultView` (the current code uses
   neither).
 - Experiment schemas get no defaults: set every key the code needs explicitly.
 - Restart Thunderbird after changing `api/**/implementation.js`. Reloading a temporary add-on is not enough.
 
 ## Raising the supported Thunderbird versions
-<!-- Source: adapted from ../webflock/CLAUDE.md, added 2026-12-01. -->
+<!-- Source: adapted from ../webflock/CLAUDE.md, added 2026-12-01, updated 2026-12-03 (tests for the settings). -->
 - Raise `strict_max_version` only for a released final version, never for a beta. Test on that version first, with
   Mozilla's archive (checked against `SHA256SUMS`), not the Ubuntu snap. The archives are shared with WebFlock in
   `../webflock/.cache/thunderbird/` (`thunderbird-<v>.tar.*`, `SHA256SUMS-<v>`, unpacked in `tb-<v>/`). Keep
   testing the minimum (128) too.
 - Run `npm test` on the new version and on the minimum (see Checks). Check by hand what it does not cover: a
-  shortcut set under Manage Extension Shortcuts survives an update; each offered image format with quality and
-  size limit set; HTML items; the options page loads, shows only encodable formats and saves.
+  shortcut set under Manage Extension Shortcuts survives an update; AVIF and the quality setting; WebP with a size
+  limit; the fallback when a chosen format cannot be encoded; the options page loads, shows only encodable formats
+  and saves.
 - Upstream sets the version and `strict_max_version` itself (see `git log`). For changes meant for upstream, propose
   a raise rather than doing it, unless the user asks.
 
@@ -99,12 +100,18 @@ command (manifest: `Ctrl+Alt+Insert`, see Versioning history). User documentatio
 
 ## Checks
 <!-- Source: own rule and concepts from ../webflock/CLAUDE.md (tests, reviews), added 2026-12-01, updated
-     2026-12-03 (CI on GitHub Actions, fixed versions from product-details). -->
+     2026-12-03 (CI on GitHub Actions, fixed versions from product-details; tests for menus, HTML, names and
+     settings). -->
 - `npm test` (`tests/e2e/paste.test.js`, Node's `node:test`, Marionette client copied from WebFlock) builds the
   XPI, starts `$THUNDERBIRD_BIN` from a Mozilla archive under `xvfb-run` (the headless clipboard of 128 and 153
   holds no images; Xvfb also keeps the user's clipboard untouched) with a fresh profile, and checks: add-on active,
-  the three menu entries, pasting text and a PNG each adds one attachment with the expected name and type, and the
-  shortcut is bound to Ctrl+Alt+Insert and attaches on a real key press. It does not cover the settings. Run it
+  the three menu entries; pasting text, HTML and a PNG each adds one attachment with the expected name and type;
+  each menu entry and the shortcut (bound to Ctrl+Alt+Insert, real key press) attach; names stay unique (counter
+  per type, freed names reused) and two quick pastes are queued; the settings `imageFormat` (JPEG with white
+  background, WebP), `maxDimension` (alone and with JPEG), `filename_prefix` and `filename_scheme` apply.
+  Settings are written to the add-on's storage database directly (`setSettings()`), because the add-on runs in its
+  own process. It does not cover `imageQuality`, AVIF, the migration of `preferred_image_format` or the options
+  page. Run it
   for every change to the add-on, on the newest tested version (see Experiment) at least, and on all tested
   versions for manifest or Experiment changes. Example:
   `. ~/.nvm/nvm.sh && nvm use 24 >/dev/null && THUNDERBIRD_BIN=../webflock/.cache/thunderbird/tb-161.0/thunderbird/thunderbird npm test`.

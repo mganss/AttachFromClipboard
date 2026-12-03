@@ -98,10 +98,12 @@ Themes* → gear icon → *Install Add-on From File…*.
 
 ### Tests
 
-A minimal end-to-end test starts Thunderbird with a fresh profile, installs the built add-on, checks its menu
-entries and shortcut and pastes text and an image from the clipboard into a new message. It does not test the
-settings. It needs Node.js, `xvfb-run` (package `xvfb`; Thunderbird runs on a virtual display, so your own
-display and clipboard stay untouched) and a Thunderbird from [Mozilla's archive](https://archive.mozilla.org/pub/thunderbird/releases/)
+An end-to-end test starts Thunderbird with a fresh profile, installs the built add-on and pastes text, HTML and
+images from the clipboard into a new message, through each menu entry and the shortcut. It checks the attachments'
+names and types, and that the image format, size limit and file name settings apply. It does not test the quality
+setting, AVIF, the takeover of the old "Preferred image format" setting or the options page. It needs Node.js,
+`xvfb-run` (package `xvfb`; Thunderbird runs on a virtual display, so your own display and clipboard stay
+untouched) and a Thunderbird from [Mozilla's archive](https://archive.mozilla.org/pub/thunderbird/releases/)
 (the Ubuntu snap cannot use the test's temporary profile):
 
 ```sh
