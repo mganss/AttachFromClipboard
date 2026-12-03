@@ -1,0 +1,81 @@
+# Builds the add-on package (npm run build, dist/attach-from-clipboard-<version>.xpi) and keeps it
+# as a workflow artifact on every push and pull request.
+#
+# Run it by hand (Actions → Build → Run workflow) to release: it reads the version from
+# clipboard@ganss.org/manifest.json, creates the tag v<version> on the commit it ran on, and
+# creates a draft GitHub release for that tag with the XPI attached. Review and publish the draft
+# on GitHub. It stops if the tag already exists, so bump the version in manifest.json first.
+
+name: Build
+
+on:
+  push:
+    paths-ignore: ["**.md"]
+  pull_request:
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.build.outputs.version }}
+      file: ${{ steps.build.outputs.file }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Build the XPI
+        id: build
+        run: |
+          npm run build
+          version=$(node -p 'require("./clipboard@ganss.org/manifest.json").version')
+          file="dist/attach-from-clipboard-$version.xpi"
+          test -f "$file"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: attach-from-clipboard-${{ steps.build.outputs.version }}
+          path: ${{ steps.build.outputs.file }}
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.build.outputs.version }}
+      TAG: v${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: attach-from-clipboard-${{ needs.build.outputs.version }}
+          path: dist
+      - name: Create the tag
+        run: |
+          if gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo "::error::Tag $TAG already exists. Bump the version in manifest.json first."
+            exit 1
+          fi
+          gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" >/dev/null
+          echo "Created $TAG on $GITHUB_SHA"
+      - name: Create the draft release
+        run: |
+          gh release create "$TAG" dist/*.xpi \
+            --draft \
+            --verify-tag \
+            --title "Version $VERSION" \
+            --generate-notes

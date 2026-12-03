@@ -97,6 +97,13 @@ attachment pane after pasting text, HTML and two images, the options page, and t
 test (`failed-<test name>.png`). The workflow keeps them for 30 days as the artifact `screenshots-<version>` of
 each run, also when tests fail.
 
+### Releases
+
+The GitHub Actions workflow `.github/workflows/release.yml` (*Build*) builds the XPI on every push and pull request
+and keeps it as a workflow artifact. To release, bump `version` in `clipboard@ganss.org/manifest.json`, push, then
+run *Build* by hand (Actions → Build → Run workflow): it tags the commit `v<version>` and creates a draft release
+with the XPI attached, to review and publish on GitHub.
+
 ## Attach a screenshot (Windows)
 
 1. Press <kbd>PrtSc</kbd> (full desktop, <kbd>Alt+PrtSc</kbd> for active window only)
