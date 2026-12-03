@@ -27,7 +27,10 @@ export const DEFAULTS = {
     // Encoder quality for lossy formats, 0.1 - 1.0.
     imageQuality: 0.82,
     // Longest edge in pixels the image is scaled down to, 0 disables scaling.
-    maxDimension: 0
+    maxDimension: 0,
+    // Whether GIFs are converted and scaled like other images. Off by default,
+    // because canvas encoders keep only the first frame of an animation.
+    convertGifs: false
 };
 
 export function clampQuality(value) {
@@ -64,6 +67,7 @@ export async function getSettings() {
         imageQuality: stored.imageQuality === undefined
             ? DEFAULTS.imageQuality
             : clampQuality(stored.imageQuality),
-        maxDimension: clampMaxDimension(stored.maxDimension)
+        maxDimension: clampMaxDimension(stored.maxDimension),
+        convertGifs: stored.convertGifs === true
     };
 }

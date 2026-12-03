@@ -53,6 +53,12 @@
     "pixels": {
         "message": "px (0 = unlimited)"
     },
+    "convertGifs": {
+        "message": "Convert GIF images too:"
+    },
+    "convertGifsHint": {
+        "message": "Off: GIFs are attached unchanged and keep their animation. On: they are converted and scaled like other images, keeping only the first frame."
+    },
     "sectionFileNames": {
         "message": "File names"
     },

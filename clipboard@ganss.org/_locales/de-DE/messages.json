@@ -53,6 +53,12 @@
     "pixels": {
         "message": "px (0 = unbegrenzt)"
     },
+    "convertGifs": {
+        "message": "Auch GIF-Bilder umwandeln:"
+    },
+    "convertGifsHint": {
+        "message": "Aus: GIFs werden unverändert angefügt und behalten ihre Animation. An: Sie werden wie andere Bilder umgewandelt und verkleinert, nur das erste Bild bleibt erhalten."
+    },
     "sectionFileNames": {
         "message": "Dateinamen"
     },

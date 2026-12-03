@@ -18,7 +18,7 @@ const MENU_ENTRIES = [
   "msgComposeAttachmentListContext_clipboard", // attachment pane context menu
 ];
 const TEXT = "Hello from the clipboard";
-const TEXT_ATTACHMENT = { added: 1, name: "clipboard-1.txt", contentType: "text/plain", size: TEXT.length };
+const TEXT_ATTACHMENT = { added: 1, name: "document-1.txt", contentType: "text/plain", size: TEXT.length };
 const HTML = "<p>Hello <b>from</b> the clipboard</p>";
 // A 2x2 pixel PNG.
 const PNG_BASE64 =
@@ -370,7 +370,7 @@ test("pasting an image attaches it as a PNG file", async () => {
     copyImage(fromBase64(base64));
     return pasteFromClipboard();
   }, PNG_BASE64);
-  assert.deepEqual(attachment, { added: 1, name: "clipboard-1.png", contentType: "image/png" });
+  assert.deepEqual(attachment, { added: 1, name: "document-1.png", contentType: "image/png" });
   assert.ok(size > 0);
 });
 
@@ -407,7 +407,7 @@ test("pasting HTML attaches it as an HTML file", async () => {
     const attachment = await pasteFromClipboard();
     return { ...attachment, content: new TextDecoder().decode(await readLastAttachment()) };
   }, HTML, TEXT);
-  assert.deepEqual(attachment, { added: 1, name: "clipboard-1.html", contentType: "text/html" });
+  assert.deepEqual(attachment, { added: 1, name: "document-1.html", contentType: "text/html" });
   assert.ok(content.includes(HTML), `content: ${content}`);
 });
 
@@ -417,7 +417,7 @@ test("names stay unique in a message, with a counter per file type", async () =>
     await pasteFromClipboard();
     copyText("two");
     await pasteFromClipboard();
-    // Removing clipboard-1.txt frees its name; clipboard-2.txt is still in use.
+    // Removing document-1.txt frees its name; document-2.txt is still in use.
     const win = composeWindow();
     await win.RemoveAttachments([win.gAttachmentBucket.itemChildren[0]]);
     await waitForAttachments(1);
@@ -427,7 +427,7 @@ test("names stay unique in a message, with a counter per file type", async () =>
     await pasteFromClipboard();
     return attachmentNames(3);
   }, PNG_BASE64);
-  assert.deepEqual(names, ["clipboard-2.txt", "clipboard-1.txt", "clipboard-1.png"]);
+  assert.deepEqual(names, ["document-2.txt", "document-1.txt", "document-1.png"]);
 });
 
 test("two pastes in quick succession both attach, with different names", async () => {
@@ -439,7 +439,7 @@ test("two pastes in quick succession both attach, with different names", async (
     attachViaMenu(win);
     return attachmentNames(2);
   }, TEXT);
-  assert.deepEqual(names, ["clipboard-1.txt", "clipboard-2.txt"]);
+  assert.deepEqual(names, ["document-1.txt", "document-2.txt"]);
 });
 
 /** Pastes a 64x32 PNG (left half transparent, right half red) and decodes the attachment. */
@@ -454,7 +454,7 @@ function pasteTestImage() {
 test("with the image format set to JPEG, an image is converted, with a white background", async () => {
   await useSettings({ imageFormat: "image/jpeg" });
   const image = await pasteTestImage();
-  assert.equal(image.name, "clipboard-1.jpg");
+  assert.equal(image.name, "document-1.jpg");
   assert.equal(image.contentType, "image/jpeg");
   assert.ok(image.signature.startsWith("\xff\xd8\xff"), "JPEG signature");
   assert.deepEqual([image.width, image.height], [64, 32]);
@@ -467,7 +467,7 @@ test("with the image format set to JPEG, an image is converted, with a white bac
 test("with the image format set to WebP, an image is converted", async () => {
   await useSettings({ imageFormat: "image/webp" });
   const image = await pasteTestImage();
-  assert.equal(image.name, "clipboard-1.webp");
+  assert.equal(image.name, "document-1.webp");
   assert.equal(image.contentType, "image/webp");
   assert.ok(image.signature.startsWith("RIFF") && image.signature.endsWith("WEBP"), "WebP signature");
   assert.deepEqual([image.width, image.height], [64, 32]);
@@ -476,7 +476,7 @@ test("with the image format set to WebP, an image is converted", async () => {
 test("with the image format set to JPEG and a size limit, an image is converted and scaled down", async () => {
   await useSettings({ imageFormat: "image/jpeg", maxDimension: 16 });
   const image = await pasteTestImage();
-  assert.equal(image.name, "clipboard-1.jpg");
+  assert.equal(image.name, "document-1.jpg");
   assert.ok(image.signature.startsWith("\xff\xd8\xff"), "JPEG signature");
   assert.deepEqual([image.width, image.height], [16, 8]);
 });
@@ -484,13 +484,13 @@ test("with the image format set to JPEG and a size limit, an image is converted 
 test("with a size limit, an image is scaled down to it and keeps its format", async () => {
   await useSettings({ maxDimension: 16 });
   const image = await pasteTestImage();
-  assert.equal(image.name, "clipboard-1.png");
+  assert.equal(image.name, "document-1.png");
   assert.equal(image.contentType, "image/png");
   assert.ok(image.signature.startsWith("\x89PNG"), "PNG signature");
   assert.deepEqual([image.width, image.height], [16, 8]);
 });
 
-test("a custom file name prefix replaces 'clipboard'", async () => {
+test("a custom file name prefix replaces 'document'", async () => {
   await useSettings({ filename_prefix: "screenshot" });
   assert.deepEqual(await pasteText(), { ...TEXT_ATTACHMENT, name: "screenshot-1.txt" });
 });
@@ -526,7 +526,7 @@ test("screenshot: the attachment pane after pasting text, HTML, a PNG and a JPEG
     await pasteFromClipboard();
     return { names: await attachmentNames(4), picture: await snapshot(composeWindow()) };
   });
-  assert.deepEqual(names, ["clipboard-1.txt", "clipboard-1.html", "clipboard-1.png", "clipboard-1.jpg"]);
+  assert.deepEqual(names, ["document-1.txt", "document-1.html", "document-1.png", "document-1.jpg"]);
   await saveScreenshot(screenshots, "attachments", picture);
 });
 

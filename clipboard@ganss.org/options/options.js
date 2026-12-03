@@ -19,7 +19,7 @@ const FORMAT_LABELS = {
 const elements = {};
 for (let id of [
   "imageFormat", "imageQuality", "imageQualityValue", "qualityRow", "qualityHint",
-  "maxDimension", "unsupportedHint"
+  "maxDimension", "convertGifs", "unsupportedHint"
 ]) {
   elements[id] = document.getElementById(id);
 }
@@ -81,15 +81,20 @@ let settings = await getSettings();
 localize();
 buildFormatOptions();
 
-// If the stored format has no encoder here, the select falls back to its first
-// entry; persist that so the background script and the UI agree.
+// If the stored format has no encoder here, show "keep original", which is what
+// the background script does with it, but keep the stored choice: it applies
+// again on a Thunderbird that can encode it.
 elements.imageFormat.value = settings.imageFormat;
 if (!elements.imageFormat.value) {
   elements.imageFormat.value = KEEP_ORIGINAL;
-  await save({ imageFormat: KEEP_ORIGINAL });
 }
 elements.imageQuality.value = Math.round(settings.imageQuality * 100);
 elements.maxDimension.value = settings.maxDimension || 0;
+elements.convertGifs.checked = settings.convertGifs;
+
+elements.convertGifs.addEventListener("change", async event => {
+  await save({ convertGifs: event.target.checked });
+});
 
 updateQualityLabel();
 updateQualityVisibility();

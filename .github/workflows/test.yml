@@ -1,8 +1,8 @@
 # Runs the end-to-end test (npm test, tests/e2e/) in Thunderbird from Mozilla's archive under
-# xvfb-run, plus the static checks. Fixed versions (see CLAUDE.md § Checks for how to pick and
-# update them): strict_min_version, the current ESR, the current Release, and the current beta to
-# catch upcoming breakage early. Adapted from WebFlock's .gitlab-ci.yml and
-# scripts/ci/install-thunderbird.sh.
+# xvfb-run, plus the static checks. Fixed versions: the last ESR of strict_min_version and, from
+# https://product-details.mozilla.org/1.0/thunderbird_versions.json, THUNDERBIRD_ESR,
+# LATEST_THUNDERBIRD_VERSION and LATEST_THUNDERBIRD_DEVEL_VERSION (the beta, to catch upcoming
+# breakage early). Update the matrix by hand when that file changes, replacing superseded entries.
 
 name: Test
 

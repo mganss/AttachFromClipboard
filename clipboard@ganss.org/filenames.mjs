@@ -2,11 +2,11 @@
  * Generation of unique attachment file names.
  */
 
-export const DEFAULT_PREFIX = "clipboard";
+export const DEFAULT_PREFIX = "document";
 
 /**
- * counter   - clipboard-1.png, numbered per message
- * timestamp - clipboard-20260827-143045.png
+ * counter   - document-1.png, numbered per message
+ * timestamp - document-20260827-143045.png
  */
 export const FILENAME_SCHEMES = ["counter", "timestamp"];
 export const DEFAULT_SCHEME = "counter";

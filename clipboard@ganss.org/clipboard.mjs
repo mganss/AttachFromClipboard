@@ -156,6 +156,11 @@ async function pasteIntoTab(tab) {
  */
 async function convertIfNeeded(blob, sourceType, settings) {
     let normalizedSource = normalizeImageType(sourceType);
+    // Converting a GIF keeps only its first frame, so GIFs stay as they are
+    // unless the user asked for them to be converted too.
+    if (normalizedSource == "image/gif" && !settings.convertGifs) {
+        return { blob, type: normalizedSource };
+    }
     let targetType = settings.imageFormat == KEEP_ORIGINAL
         ? normalizedSource
         : normalizeImageType(settings.imageFormat);
