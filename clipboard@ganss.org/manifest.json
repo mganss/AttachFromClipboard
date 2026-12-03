@@ -2,14 +2,14 @@
   "manifest_version": 2,
   "name": "Attach from Clipboard",
   "description": "Create message attachments directly from the system clipboard.",
-  "version": "2.3",
+  "version": "2.4",
   "author": "Michael Ganss",
   "homepage_url": "https://www.updatestar.com/dl/clipboard/clipboard.html",
   "applications": {
     "gecko": {
       "id": "clipboard@ganss.org",
       "strict_min_version": "128.0",
-      "strict_max_version": "156.*"
+      "strict_max_version": "161.*"
     }
   },
   "icons": {
@@ -20,7 +20,7 @@
   "commands": {
     "insert_from_clipboard": {
       "suggested_key": {
-        "default": "Ctrl+Shift+I"
+        "default": "Ctrl+Alt+Insert"
       },
       "description": "__MSG_errorTitle__"
     }
@@ -55,6 +55,7 @@
     "clipboardRead",
     "compose",
     "menus",
+    "notifications",
     "storage"
   ]
 }

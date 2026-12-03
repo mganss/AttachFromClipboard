@@ -17,10 +17,64 @@
     "errorTitle": {
         "message": "Einfügen aus Zwischenablage"
     },
-    "preferred_image_format": {
-        "message": "Bevorzugtes Bildformat:"
+    "sectionImages": {
+        "message": "Bilder"
     },
-    "default_image_format": {
-        "message": "Standard"
+    "imageFormat": {
+        "message": "Bilder anfügen als:"
+    },
+    "imageFormatHint": {
+        "message": "JPEG, WebP und AVIF sind deutlich kleiner als PNG. WebP und AVIF erhalten die Transparenz, JPEG ersetzt sie durch Weiß."
+    },
+    "keepOriginalFormat": {
+        "message": "Format der Zwischenablage beibehalten"
+    },
+    "unsupportedFormats": {
+        "message": "Diese Thunderbird-Version hat keinen Encoder für: $FORMATS$",
+        "placeholders": {
+            "formats": {
+                "content": "$1",
+                "example": "AVIF / AV1 (.avif)"
+            }
+        }
+    },
+    "imageQuality": {
+        "message": "Qualität:"
+    },
+    "imageQualityHint": {
+        "message": "Niedrigere Werte ergeben kleinere Dateien. 80–90 % sind bei Screenshots meist nicht vom Original zu unterscheiden."
+    },
+    "maxDimension": {
+        "message": "Verkleinern auf höchstens:"
+    },
+    "maxDimensionHint": {
+        "message": "Längste Kante des Bildes. 0 fügt das Bild in Originalgröße an."
+    },
+    "pixels": {
+        "message": "px (0 = unbegrenzt)"
+    },
+    "convertGifs": {
+        "message": "Auch GIF-Bilder umwandeln:"
+    },
+    "convertGifsHint": {
+        "message": "Aus: GIFs werden unverändert angefügt und behalten ihre Animation. An: Sie werden wie andere Bilder umgewandelt und verkleinert, nur das erste Bild bleibt erhalten."
+    },
+    "sectionFileNames": {
+        "message": "Dateinamen"
+    },
+    "filename_prefix": {
+        "message": "Präfix für Dateinamen:"
+    },
+    "filename_scheme": {
+        "message": "Nummerierung:"
+    },
+    "filename_scheme_counter": {
+        "message": "Durchnummeriert (1, 2, 3 …)"
+    },
+    "filename_scheme_timestamp": {
+        "message": "Datum und Uhrzeit"
+    },
+    "filename_preview": {
+        "message": "Beispiel:"
     }
 }

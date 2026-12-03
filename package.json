@@ -7,7 +7,9 @@
     "gulp-zip": "^6.0.0"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "node scripts/build-xpi.js",
+    "install-xpi": "node scripts/install-xpi.js",
+    "test": "node --test --test-concurrency=1 \"tests/e2e/**/*.test.js\""
   },
   "author": "Michael Ganss",
   "license": "MIT",
