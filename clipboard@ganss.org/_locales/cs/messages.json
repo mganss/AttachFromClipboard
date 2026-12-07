@@ -2,8 +2,14 @@
     "contextMenuLabel": {
         "message": "Připojit ze &schránky"
     },
+    "composeActionTitle": {
+        "message": "Připojit ze schránky"
+    },
+    "composeActionLabel": {
+        "message": "Schránka"
+    },
     "menusMovedMessage": {
-        "message": "Položky nabídky se přesunuly: klikněte pravým tlačítkem do textu zprávy nebo na přílohu a zvolte „Připojit ze schránky“, nebo stiskněte Ctrl+Alt+Insert."
+        "message": "Položky nabídky se přesunuly: použijte tlačítko „Schránka“ na panelu nástrojů, klikněte pravým tlačítkem do textu zprávy nebo na přílohu a zvolte „Připojit ze schránky“, nebo stiskněte Ctrl+Alt+Insert."
     },
     "errorTitle": {
         "message": "Připojit ze schránky"

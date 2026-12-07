@@ -13,13 +13,15 @@ The following media types are supported:
 
 The extension can be accessed through the following paths in the compose window:
 
+* *Clipboard* button in the toolbar (it can be moved or removed like other toolbar buttons: right-click the
+  toolbar → Customize…)
 * Context menu of the message text → Attach from clipboard
 * Context menu of an attachment → Attach from clipboard
 * Keyboard shortcut <kbd>Ctrl+Alt+Insert</kbd>
 
-Up to version 2.4 the add-on also added entries to File → Attach and the Attach button's menu. Thunderbird's
-standard add-on APIs cannot do that, so version 2.5 uses the context menus instead; after updating, a
-notification points this out once.
+Up to version 2.4 the add-on added entries to File → Attach and the Attach button's menu instead. Thunderbird's
+standard add-on APIs cannot do that, so version 2.5 uses the toolbar button and the context menus; after updating,
+a notification points this out once.
 
 If attaching from the clipboard fails, a notification says so, with the reason.
 
@@ -75,7 +77,8 @@ Themes* → gear icon → *Install Add-on From File…*.
 ### Tests
 
 An end-to-end test starts Thunderbird with a fresh profile, installs the built add-on and pastes text, HTML and
-images from the clipboard into a new message, through both context menus and the shortcut. It checks the attachments'
+images from the clipboard into a new message, through the toolbar button, both context menus and the shortcut,
+and checks that the icons are light in dark menus and toolbars. It checks the attachments'
 names and types, and that the image format, size limit and file name settings apply. It does not test the quality
 setting, AVIF, GIF handling, the takeover of the old "Preferred image format" setting or the options page. It needs Node.js,
 `xvfb-run` (package `xvfb`; Thunderbird runs on a virtual display, so your own display and clipboard stay

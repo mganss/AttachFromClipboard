@@ -10,6 +10,8 @@ browser.menus.create({
     id: MENU_ID,
     title: browser.i18n.getMessage("contextMenuLabel"),
     contexts: ["compose_body", "compose_attachments"],
+    // Not the add-on icon, which is black: this one turns light in dark menus (see the file).
+    icons: { 16: "assets/menu-icon.svg" },
 });
 
 /**
@@ -59,6 +61,10 @@ browser.menus.onClicked.addListener((info, tab) => {
     if (info.menuItemId == MENU_ID) {
         attachFromClipboard(tab);
     }
+});
+
+browser.composeAction.onClicked.addListener(tab => {
+    attachFromClipboard(tab);
 });
 
 browser.commands.onCommand.addListener((name, tab) => {

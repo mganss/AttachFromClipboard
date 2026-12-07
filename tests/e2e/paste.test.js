@@ -69,16 +69,26 @@ function pressCtrlAltInsert(win) {
 }
 
 /**
- * Sends a trusted right-button mouse event of `type` at `x`, `y` (CSS pixels) of the window `win`.
- * Window.synthesizeMouseEvent replaced nsIDOMWindowUtils.sendMouseEvent in newer Thunderbirds;
- * the arguments follow Mozilla's EventUtils.synthesizeMouseAtPoint.
+ * Sends a trusted mouse event of `type` with the mouse button `button` (0 left, 2 right) at `x`, `y`
+ * (CSS pixels) of the window `win`. Window.synthesizeMouseEvent replaced
+ * nsIDOMWindowUtils.sendMouseEvent in newer Thunderbirds; the arguments follow Mozilla's
+ * EventUtils.synthesizeMouseAtPoint.
  */
-function rightMouseEvent(win, type, x, y) {
+function mouseEvent(win, type, x, y, button) {
   if (typeof win.synthesizeMouseEvent == "function") {
-    win.synthesizeMouseEvent(type, x, y, { button: 2, clickCount: 1 }, { isDOMEventSynthesized: true });
+    win.synthesizeMouseEvent(type, x, y, { button, clickCount: 1 }, { isDOMEventSynthesized: true });
   } else {
-    win.windowUtils.sendMouseEvent(type, x, y, 2, 1, 0);
+    win.windowUtils.sendMouseEvent(type, x, y, button, 1, 0);
   }
+}
+
+/** Presses and releases the left mouse button over the middle of `element`. */
+function leftClick(element) {
+  const win = element.ownerDocument.defaultView;
+  const rect = element.getBoundingClientRect();
+  const [x, y] = [rect.left + rect.width / 2, rect.top + rect.height / 2];
+  mouseEvent(win, "mousedown", x, y, 0);
+  mouseEvent(win, "mouseup", x, y, 0);
 }
 
 /**
@@ -91,8 +101,8 @@ async function rightClickAttachment(win) {
   win.focus();
   const rect = element.getBoundingClientRect();
   const [x, y] = [rect.left + rect.width / 2, rect.top + rect.height / 2];
-  rightMouseEvent(win, "mousedown", x, y);
-  rightMouseEvent(win, "contextmenu", x, y);
+  mouseEvent(win, "mousedown", x, y, 2);
+  mouseEvent(win, "contextmenu", x, y, 2);
 }
 
 /**
@@ -174,6 +184,26 @@ async function attachViaContextMenu(win, where, menuId) {
   const { item, menu } = await openContextMenu(win, where, menuId);
   menu.activateItem(item);
   await closeMenu(menu);
+}
+
+/**
+ * Draws the add-on's image at `path` 128 pixels large into the compose window, in an element with
+ * the colour scheme `scheme` ("light" or "dark"), as a menu of that scheme draws its icons, and
+ * returns the [r, g, b] colour of a point on the icon's outline (the clipboard's bottom edge).
+ */
+async function iconColour(id, path, scheme) {
+  const win = composeWindow();
+  const img = win.document.createElementNS("http://www.w3.org/1999/xhtml", "img");
+  img.style.cssText = `position: fixed; left: 0; top: 0; width: 128px; height: 128px; z-index: 2147483647; color-scheme: ${scheme}`;
+  win.document.documentElement.append(img);
+  try {
+    img.src = extension(id).baseURI.resolve(path);
+    await img.decode();
+    const canvas = await drawWindow(win);
+    return [...canvas.getContext("2d").getImageData(64, 122, 1, 1).data.slice(0, 3)];
+  } finally {
+    img.remove();
+  }
 }
 
 function fromBase64(base64) {
@@ -361,12 +391,14 @@ before(async () => {
     composeWindow,
     copyText,
     pressCtrlAltInsert,
-    rightMouseEvent,
+    mouseEvent,
+    leftClick,
     rightClickAttachment,
     openBodyContextMenu,
     openContextMenu,
     closeMenu,
     attachViaContextMenu,
+    iconColour,
     fromBase64,
     copyImage,
     copyHtml,
@@ -491,6 +523,38 @@ for (const where of ["body", "attachment"]) {
     assert.deepEqual(attachment, { ...TEXT_ATTACHMENT, name }, `pasted with the ${where} context menu`);
   });
 }
+
+test("the context menu icon is light in dark menus and dark in light ones", async () => {
+  const colours = await thunderbird.marionette.run(async id => {
+    return { dark: await iconColour(id, "assets/menu-icon.svg", "dark"), light: await iconColour(id, "assets/menu-icon.svg", "light") };
+  }, addonId);
+  assert.ok(colours.dark.every(c => c >= 200), `light outline in a dark menu: ${colours.dark}`);
+  assert.ok(colours.light.every(c => c <= 60), `dark outline in a light menu: ${colours.light}`);
+});
+
+test("the toolbar button attaches the clipboard and has a light icon for dark themes", async () => {
+  const button = await thunderbird.marionette.run(async text => {
+    const win = composeWindow();
+    const button = await waitFor(
+      () => win.document.querySelector('[id$="-composeAction-toolbarbutton"]'),
+      "the add-on's toolbar button"
+    );
+    copyText(text);
+    const attachment = await pasteFromClipboard(() => leftClick(button));
+    return {
+      toolbar: button.closest("toolbar")?.id,
+      label: button.getAttribute("label"),
+      lightIcon: button.style.getPropertyValue("--webextension-toolbar-image-light"),
+      darkIcon: button.style.getPropertyValue("--webextension-toolbar-image-dark"),
+      attachment,
+    };
+  }, TEXT);
+  assert.equal(button.toolbar, "composeToolbar2");
+  assert.equal(button.label, "Clipboard");
+  assert.match(button.lightIcon, /\/assets\/icon-light\.svg/, `icon for dark themes: ${button.lightIcon}`);
+  assert.match(button.darkIcon, /\/assets\/icon\.svg/, `icon for light themes: ${button.darkIcon}`);
+  assert.deepEqual(button.attachment, TEXT_ATTACHMENT);
+});
 
 test("pasting text attaches it as a text file", async () => {
   assert.deepEqual(await pasteText(), TEXT_ATTACHMENT);

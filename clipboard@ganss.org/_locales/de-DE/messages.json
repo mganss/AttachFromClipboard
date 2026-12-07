@@ -2,8 +2,14 @@
     "contextMenuLabel": {
         "message": "Aus &Zwischenablage anfügen"
     },
+    "composeActionTitle": {
+        "message": "Aus Zwischenablage anfügen"
+    },
+    "composeActionLabel": {
+        "message": "Zwischenablage"
+    },
     "menusMovedMessage": {
-        "message": "Die Menüeinträge sind umgezogen: Rechtsklick in den Nachrichtentext oder auf einen Anhang und „Aus Zwischenablage anfügen“ wählen, oder Strg+Alt+Einfg drücken."
+        "message": "Die Menüeinträge sind umgezogen: die Schaltfläche „Zwischenablage“ in der Symbolleiste verwenden, Rechtsklick in den Nachrichtentext oder auf einen Anhang und „Aus Zwischenablage anfügen“ wählen, oder Strg+Alt+Einfg drücken."
     },
     "errorMessage": {
         "message": "Fehler beim Einfügen aus der Zwischenablage"

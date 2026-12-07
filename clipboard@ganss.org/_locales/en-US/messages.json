@@ -2,8 +2,14 @@
     "contextMenuLabel": {
         "message": "Attach from &clipboard"
     },
+    "composeActionTitle": {
+        "message": "Attach from clipboard"
+    },
+    "composeActionLabel": {
+        "message": "Clipboard"
+    },
     "menusMovedMessage": {
-        "message": "The menu entries have moved: right-click in the message text or on an attachment and choose “Attach from clipboard”, or press Ctrl+Alt+Insert."
+        "message": "The menu entries have moved: use the Clipboard button in the toolbar, right-click in the message text or on an attachment and choose “Attach from clipboard”, or press Ctrl+Alt+Insert."
     },
     "errorMessage": {
         "message": "Failed to create attachment from the clipboard"
