@@ -1,9 +1,11 @@
 // End-to-end test: the add-on runs in a real Thunderbird, adds its entry to the compose window's
-// context menus (message text and attachments), and pasting from the clipboard attaches a file to the message: text, HTML and images,
-// through each entry point, with unique names, and with the image format, size limit and file
-// name settings applied. It does not cover the quality setting, the migration of old settings or
-// the options page's behaviour. It saves screenshots of the attachment pane, of the options page
-// and of the compose window when a test fails (tests/lib/screenshots.js). See README § Tests.
+// context menus (message text and attachments), and pasting from the clipboard attaches a file to
+// the message: text, HTML and images, through each entry point, with unique names, and with the
+// image format, size limit and file name settings applied. The message text's menu is opened the
+// way Thunderbird does after a right-click, not with one (see openBodyContextMenu). It does not
+// cover the quality setting, the migration of old settings, the notice after an update or the
+// options page's behaviour. It saves screenshots of the attachment pane, of the options page and
+// of the compose window when a test fails (tests/lib/screenshots.js). See README § Tests.
 
 import assert from "node:assert/strict";
 import { after, afterEach, before, beforeEach, test } from "node:test";
@@ -80,40 +82,69 @@ function rightMouseEvent(win, type, x, y) {
 }
 
 /**
- * Opens the context menu of the message text ("body") or of the first attachment ("attachment")
- * with a real (trusted) right-click on that element, as Thunderbird's own tests do: Thunderbird
- * only adds add-on entries then. Returns the add-on's entry in the open menu and the menu, or
- * throws if the entry does not show up, naming the menus that did open.
+ * Opens the context menu of the attachment pane by right-clicking the first attachment.
+ */
+async function rightClickAttachment(win) {
+  const bucket = win.gAttachmentBucket;
+  const element = await waitFor(() => bucket.itemChildren[0], "an attachment to right-click");
+  bucket.selectItem(element);
+  win.focus();
+  const rect = element.getBoundingClientRect();
+  const [x, y] = [rect.left + rect.width / 2, rect.top + rect.height / 2];
+  rightMouseEvent(win, "mousedown", x, y);
+  rightMouseEvent(win, "contextmenu", x, y);
+}
+
+/**
+ * Opens the context menu of the message text as Thunderbird does once a right-click in the editor
+ * has reached it: opens #msgComposeContext and, on its popupshowing, sends add-ons the menu with
+ * the context data of msgComposeContextOnShowing() (MsgComposeCommands.js), onComposeBody among
+ * them. A synthesized right-click does not get this far under xvfb: Thunderbird opens the menu
+ * through the editor's ContextMenu actor, and the menu closes again before the add-on entries are
+ * built. This skips Thunderbird's own right-click handling, not the add-on's menu entry.
+ */
+function openBodyContextMenu(win) {
+  const menu = win.document.getElementById("msgComposeContext");
+  const editor = win.GetCurrentEditorElement();
+  menu.addEventListener(
+    "popupshowing",
+    event => {
+      if (event.target != menu) {
+        return;
+      }
+      const subject = {
+        menu,
+        tab: win,
+        isContentSelected: false,
+        isTextSelected: false,
+        onTextInput: false,
+        onLink: false,
+        onImage: false,
+        onEditable: true,
+        pageUrl: editor.contentDocument.location.href,
+        onComposeBody: true,
+      };
+      subject.context = subject;
+      subject.wrappedJSObject = subject;
+      Services.obs.notifyObservers(subject, "on-prepare-contextmenu");
+      Services.obs.notifyObservers(subject, "on-build-contextmenu");
+    },
+    { once: true }
+  );
+  const rect = editor.getBoundingClientRect();
+  menu.openPopupAtScreen(win.mozInnerScreenX + rect.left + 50, win.mozInnerScreenY + rect.top + 20, true);
+}
+
+/**
+ * Opens the context menu of the message text ("body") or of the first attachment ("attachment").
+ * Returns the add-on's entry in the open menu and the menu, or throws if the entry does not show
+ * up, naming the menus that are open.
  */
 async function openContextMenu(win, where, menuId) {
-  let element;
   if (where == "body") {
-    element = win.GetCurrentEditorElement().contentDocument.body;
+    openBodyContextMenu(win);
   } else {
-    const bucket = win.gAttachmentBucket;
-    element = await waitFor(() => bucket.itemChildren[0], "an attachment to right-click");
-    bucket.selectItem(element);
-  }
-  win.focus();
-  // What happened to the right-click, for the error message if the entry does not show up.
-  const log = [];
-  const record = (target, name) => event =>
-    log.push(`${name}:${event.type}${event.target?.id ? "#" + event.target.id : ""}${event.defaultPrevented ? "(prevented)" : ""}`);
-  const listeners = [
-    [element, "element", ["mousedown", "contextmenu"]],
-    [win, "window", ["contextmenu", "popupshowing", "popupshown", "popuphidden"]],
-  ].flatMap(([target, name, types]) => types.map(type => [target, type, record(target, name)]));
-  listeners.forEach(([target, type, listener]) => target.addEventListener(type, listener, true));
-  // Not ownerGlobal: newer Thunderbirds call it documentGlobal.
-  const elementWindow = element.ownerDocument.defaultView;
-  const rect = element.getBoundingClientRect();
-  const [x, y] = [rect.left + rect.width / 2, rect.top + Math.min(rect.height / 2, 10)];
-  log.push(`at ${Math.round(x)},${Math.round(y)} of ${element.localName} ${Math.round(rect.width)}x${Math.round(rect.height)}`);
-  try {
-    rightMouseEvent(elementWindow, "mousedown", x, y);
-    rightMouseEvent(elementWindow, "contextmenu", x, y);
-  } catch (e) {
-    log.push(`synthesizing failed: ${e}`);
+    await rightClickAttachment(win);
   }
   const item = await waitFor(
     () =>
@@ -124,8 +155,8 @@ async function openContextMenu(win, where, menuId) {
   ).catch(e => {
     const open = [...win.document.querySelectorAll("menupopup")].filter(menu => menu.state != "closed");
     const described = open.map(menu => `${menu.id || "(no id)"} [${[...menu.children].map(c => c.id).join(", ")}]`);
-    throw new Error(`${e.message}; open menus: ${described.join("; ") || "none"}; events: ${log.join(" ")}`);
-  }).finally(() => listeners.forEach(([target, type, listener]) => target.removeEventListener(type, listener, true)));
+    throw new Error(`${e.message}; open menus: ${described.join("; ") || "none"}`);
+  });
   return { item, menu: item.parentNode };
 }
 
@@ -331,6 +362,8 @@ before(async () => {
     copyText,
     pressCtrlAltInsert,
     rightMouseEvent,
+    rightClickAttachment,
+    openBodyContextMenu,
     openContextMenu,
     closeMenu,
     attachViaContextMenu,
