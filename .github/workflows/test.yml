@@ -50,7 +50,7 @@ jobs:
           - version: 153.8.0esr # THUNDERBIRD_ESR
             archive: tar.xz
             sha256: 1c3031bdbe4c2f48cfdbeb4827fb5d65f8dfc4d53a1f68ddc02d235df2209cb7
-          - version: "161.0" # LATEST_THUNDERBIRD_VERSION, strict_max_version
+          - version: "161.0" # LATEST_THUNDERBIRD_VERSION
             archive: tar.xz
             sha256: dabba4ad768d14d3d840947ed966377a0978e3c16546fe429ac371ca2ae5c055
           - version: 162.0b4 # LATEST_THUNDERBIRD_DEVEL_VERSION
@@ -91,12 +91,6 @@ jobs:
           tar -xf "$ARCHIVE" -C "$dir"
           "$dir/thunderbird/thunderbird" --version
           echo "THUNDERBIRD_BIN=$dir/thunderbird/thunderbird" >> "$GITHUB_ENV"
-      # Thunderbird disables the add-on above strict_max_version; lift it for the beta only.
-      - name: Lift strict_max_version for the beta
-        if: matrix.devel
-        run: |
-          sed -i -E 's/("strict_max_version": )"[^"]*"/\1"*"/' clipboard@ganss.org/manifest.json
-          grep -F '"strict_max_version": "*"' clipboard@ganss.org/manifest.json
       - name: npm test
         run: npm test
       # Screenshots of the attachment pane and the options page, and of the compose window for

@@ -48,7 +48,7 @@ If attaching from the clipboard fails, a notification says so, with the reason.
 
 ## Compatibility
 
-Runs on Thunderbird 128 ESR up to Thunderbird 161. Since version 2.5 the add-on uses only standard WebExtension
+Runs on Thunderbird 128 ESR and later. Since version 2.5 the add-on uses only standard WebExtension
 APIs, no Experiment APIs, so Thunderbird builds that disable add-ons with "legacy APIs"
 ([#32](https://github.com/mganss/AttachFromClipboard/issues/32)) run it too.
 

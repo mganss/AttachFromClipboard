@@ -28,7 +28,7 @@ async function attachFromClipboard(tab) {
             type: "basic",
             title: browser.i18n.getMessage("errorTitle"),
             message: e?.message ? `${message}: ${e.message}` : message,
-            iconUrl: "assets/icon.svg"
+            iconUrl: "assets/icon-themed.svg"
         });
     }
 }
@@ -52,7 +52,7 @@ browser.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
             type: "basic",
             title: browser.i18n.getMessage("errorTitle"),
             message: browser.i18n.getMessage("menusMovedMessage"),
-            iconUrl: "assets/icon.svg"
+            iconUrl: "assets/icon-themed.svg"
         });
     }
 });
