@@ -11,7 +11,7 @@ browser.menus.create({
     title: browser.i18n.getMessage("contextMenuLabel"),
     contexts: ["compose_body", "compose_attachments"],
     // Not the add-on icon, which is black: this one turns light in dark menus (see the file).
-    icons: { 16: "assets/menu-icon.svg" },
+    icons: { 16: "assets/icon-themed.svg" },
 });
 
 /**

@@ -524,15 +524,15 @@ for (const where of ["body", "attachment"]) {
   });
 }
 
-test("the context menu icon is light in dark menus and dark in light ones", async () => {
+test("the icon of the menu entry and the toolbar button is light in dark menus and dark in light ones", async () => {
   const colours = await thunderbird.marionette.run(async id => {
-    return { dark: await iconColour(id, "assets/menu-icon.svg", "dark"), light: await iconColour(id, "assets/menu-icon.svg", "light") };
+    return { dark: await iconColour(id, "assets/icon-themed.svg", "dark"), light: await iconColour(id, "assets/icon-themed.svg", "light") };
   }, addonId);
   assert.ok(colours.dark.every(c => c >= 200), `light outline in a dark menu: ${colours.dark}`);
   assert.ok(colours.light.every(c => c <= 60), `dark outline in a light menu: ${colours.light}`);
 });
 
-test("the toolbar button attaches the clipboard and has a light icon for dark themes", async () => {
+test("the toolbar button attaches the clipboard and has the self-adapting icon", async () => {
   const button = await thunderbird.marionette.run(async text => {
     const win = composeWindow();
     const button = await waitFor(
@@ -544,15 +544,16 @@ test("the toolbar button attaches the clipboard and has a light icon for dark th
     return {
       toolbar: button.closest("toolbar")?.id,
       label: button.getAttribute("label"),
-      lightIcon: button.style.getPropertyValue("--webextension-toolbar-image-light"),
-      darkIcon: button.style.getPropertyValue("--webextension-toolbar-image-dark"),
+      // Thunderbird picks one of these by theme; all of them are the same icon.
+      icons: ["", "-light", "-dark"].map(theme => button.style.getPropertyValue(`--webextension-toolbar-image${theme}`)),
       attachment,
     };
   }, TEXT);
   assert.equal(button.toolbar, "composeToolbar2");
   assert.equal(button.label, "Clipboard");
-  assert.match(button.lightIcon, /\/assets\/icon-light\.svg/, `icon for dark themes: ${button.lightIcon}`);
-  assert.match(button.darkIcon, /\/assets\/icon\.svg/, `icon for light themes: ${button.darkIcon}`);
+  for (const icon of button.icons) {
+    assert.match(icon, /\/assets\/icon-themed\.svg/, `toolbar icon: ${icon}`);
+  }
   assert.deepEqual(button.attachment, TEXT_ATTACHMENT);
 });
 
