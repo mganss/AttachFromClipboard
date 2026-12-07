@@ -95,10 +95,26 @@ async function openContextMenu(win, where, menuId) {
     bucket.selectItem(element);
   }
   win.focus();
+  // What happened to the right-click, for the error message if the entry does not show up.
+  const log = [];
+  const record = (target, name) => event =>
+    log.push(`${name}:${event.type}${event.target?.id ? "#" + event.target.id : ""}${event.defaultPrevented ? "(prevented)" : ""}`);
+  const listeners = [
+    [element, "element", ["mousedown", "contextmenu"]],
+    [win, "window", ["contextmenu", "popupshowing", "popupshown", "popuphidden"]],
+  ].flatMap(([target, name, types]) => types.map(type => [target, type, record(target, name)]));
+  listeners.forEach(([target, type, listener]) => target.addEventListener(type, listener, true));
+  // Not ownerGlobal: newer Thunderbirds call it documentGlobal.
+  const elementWindow = element.ownerDocument.defaultView;
   const rect = element.getBoundingClientRect();
   const [x, y] = [rect.left + rect.width / 2, rect.top + Math.min(rect.height / 2, 10)];
-  rightMouseEvent(element.ownerGlobal, "mousedown", x, y);
-  rightMouseEvent(element.ownerGlobal, "contextmenu", x, y);
+  log.push(`at ${Math.round(x)},${Math.round(y)} of ${element.localName} ${Math.round(rect.width)}x${Math.round(rect.height)}`);
+  try {
+    rightMouseEvent(elementWindow, "mousedown", x, y);
+    rightMouseEvent(elementWindow, "contextmenu", x, y);
+  } catch (e) {
+    log.push(`synthesizing failed: ${e}`);
+  }
   const item = await waitFor(
     () =>
       [...win.document.querySelectorAll(`menuitem[id$="-menuitem-_${menuId}"]`)].find(
@@ -108,8 +124,8 @@ async function openContextMenu(win, where, menuId) {
   ).catch(e => {
     const open = [...win.document.querySelectorAll("menupopup")].filter(menu => menu.state != "closed");
     const described = open.map(menu => `${menu.id || "(no id)"} [${[...menu.children].map(c => c.id).join(", ")}]`);
-    throw new Error(`${e.message}; open menus: ${described.join("; ") || "none"}`);
-  });
+    throw new Error(`${e.message}; open menus: ${described.join("; ") || "none"}; events: ${log.join(" ")}`);
+  }).finally(() => listeners.forEach(([target, type, listener]) => target.removeEventListener(type, listener, true)));
   return { item, menu: item.parentNode };
 }
 
