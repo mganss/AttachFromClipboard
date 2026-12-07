@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "Attach from Clipboard",
   "description": "Create message attachments directly from the system clipboard.",
-  "version": "2.4",
+  "version": "2.5",
   "author": "Michael Ganss",
   "homepage_url": "https://www.updatestar.com/dl/clipboard/clipboard.html",
   "applications": {
@@ -27,22 +27,6 @@
   },
   "options_ui": {
     "page": "options/options.html"
-  },
-  "experiment_apis": {
-    "AttachMenu": {
-      "schema": "api/AttachMenu/schema.json",
-      "parent": {
-        "scopes": [
-          "addon_parent"
-        ],
-        "paths": [
-          [
-            "AttachMenu"
-          ]
-        ],
-        "script": "api/AttachMenu/implementation.js"
-      }
-    }
   },
   "background": {
     "type": "module",

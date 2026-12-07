@@ -1,15 +1,9 @@
 {
-    "attachFromClipboard.accesskey": {
-        "message": "c"
+    "contextMenuLabel": {
+        "message": "Attach from &clipboard"
     },
-    "attachFromClipboard.label": {
-        "message": "Attach from clipboard"
-    },
-    "attachFromClipboardAttachMenu.label": {
-        "message": "From clipboard"
-    },
-    "attachFromClipboardContextMenu.label": {
-        "message": "Attach from clipboard"
+    "menusMovedMessage": {
+        "message": "The menu entries have moved: right-click in the message text or on an attachment and choose “Attach from clipboard”, or press Ctrl+Alt+Insert."
     },
     "errorMessage": {
         "message": "Failed to create attachment from the clipboard"

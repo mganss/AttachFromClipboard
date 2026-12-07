@@ -11,12 +11,15 @@ The following media types are supported:
 * Text
 * URLs
 
-The extension can be accessed through the following paths:
+The extension can be accessed through the following paths in the compose window:
 
-* File → Attach → From clipboard
-* Attach toolbar button menu → From clipboard
-* Context menu of attachments panel → Attach from clipboard
-* Keyboard shortcut <kbd>Ctrl+Alt+Insert</kbd> in the compose window
+* Context menu of the message text → Attach from clipboard
+* Context menu of an attachment → Attach from clipboard
+* Keyboard shortcut <kbd>Ctrl+Alt+Insert</kbd>
+
+Up to version 2.4 the add-on also added entries to File → Attach and the Attach button's menu. Thunderbird's
+standard add-on APIs cannot do that, so version 2.5 uses the context menus instead; after updating, a
+notification points this out once.
 
 If attaching from the clipboard fails, a notification says so, with the reason.
 
@@ -43,15 +46,9 @@ If attaching from the clipboard fails, a notification says so, with the reason.
 
 ## Compatibility
 
-Runs on Thunderbird 128 ESR up to Thunderbird 161.
-
-If *Add-ons and Themes* says the add-on "was disabled because it uses legacy APIs", your Thunderbird suppresses
-add-ons with Experiment APIs (the menu entries of this add-on use one;
-[Bug 2018246](https://bugzilla.mozilla.org/show_bug.cgi?id=2018246),
-[#32](https://github.com/mganss/AttachFromClipboard/issues/32)). Allow this add-on: Settings → General → Config
-Editor…, set `extensions.experiments.allowed` to
-`tbpro-add-on@thunderbird.net,owl@beonex.com,clipboard@ganss.org` (the value replaces the default list, so keep its
-two entries) and restart Thunderbird.
+Runs on Thunderbird 128 ESR up to Thunderbird 161. Since version 2.5 the add-on uses only standard WebExtension
+APIs, no Experiment APIs, so Thunderbird builds that disable add-ons with "legacy APIs"
+([#32](https://github.com/mganss/AttachFromClipboard/issues/32)) run it too.
 
 ## Installation
 
@@ -78,7 +75,7 @@ Themes* → gear icon → *Install Add-on From File…*.
 ### Tests
 
 An end-to-end test starts Thunderbird with a fresh profile, installs the built add-on and pastes text, HTML and
-images from the clipboard into a new message, through each menu entry and the shortcut. It checks the attachments'
+images from the clipboard into a new message, through both context menus and the shortcut. It checks the attachments'
 names and types, and that the image format, size limit and file name settings apply. It does not test the quality
 setting, AVIF, GIF handling, the takeover of the old "Preferred image format" setting or the options page. It needs Node.js,
 `xvfb-run` (package `xvfb`; Thunderbird runs on a virtual display, so your own display and clipboard stay

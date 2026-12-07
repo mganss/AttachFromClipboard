@@ -1,4 +1,10 @@
 {
+    "contextMenuLabel": {
+        "message": "Připojit ze &schránky"
+    },
+    "menusMovedMessage": {
+        "message": "Položky nabídky se přesunuly: klikněte pravým tlačítkem do textu zprávy nebo na přílohu a zvolte „Připojit ze schránky“, nebo stiskněte Ctrl+Alt+Insert."
+    },
     "errorTitle": {
         "message": "Připojit ze schránky"
     },

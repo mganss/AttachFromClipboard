@@ -1,5 +1,5 @@
-// End-to-end test: the add-on runs in a real Thunderbird, adds its menu entries to the compose
-// window, and pasting from the clipboard attaches a file to the message: text, HTML and images,
+// End-to-end test: the add-on runs in a real Thunderbird, adds its entry to the compose window's
+// context menus (message text and attachments), and pasting from the clipboard attaches a file to the message: text, HTML and images,
 // through each entry point, with unique names, and with the image format, size limit and file
 // name settings applied. It does not cover the quality setting, the migration of old settings or
 // the options page's behaviour. It saves screenshots of the attachment pane, of the options page
@@ -12,11 +12,9 @@ import { buildXpi } from "../../scripts/lib/xpi.js";
 import { saveScreenshot, screenshotFolder } from "../lib/screenshots.js";
 import { startThunderbird } from "../lib/thunderbird.js";
 
-const MENU_ENTRIES = [
-  "menu_AttachPopup_clipboard", // File > Attach
-  "button-attachPopup_clipboard", // Attach toolbar button
-  "msgComposeAttachmentListContext_clipboard", // attachment pane context menu
-];
+// The ID background.js gives its menus entry; Thunderbird's menu item ID ends with it.
+const MENU_ID = "attach-from-clipboard";
+const MENU_LABEL = "Attach from clipboard"; // en-US, without the access key marker
 const TEXT = "Hello from the clipboard";
 const TEXT_ATTACHMENT = { added: 1, name: "document-1.txt", contentType: "text/plain", size: TEXT.length };
 const HTML = "<p>Hello <b>from</b> the clipboard</p>";
@@ -49,10 +47,6 @@ function copyText(text) {
   Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(text);
 }
 
-function attachViaMenu(win) {
-  win.document.getElementById("menu_AttachPopup_clipboard").doCommand();
-}
-
 /**
  * Presses Ctrl+Alt+Insert in the compose window as a real (trusted) key press. Control, not Cmd:
  * the tests run on Linux (xvfb-run), where the manifest's "Ctrl" (accel) is Control.
@@ -70,6 +64,52 @@ function pressCtrlAltInsert(win) {
   ].map(init => new win.KeyboardEvent("", init));
   keys.forEach(key => processor.keydown(key));
   keys.reverse().forEach(key => processor.keyup(key));
+}
+
+/**
+ * Opens the context menu of the message text ("body") or of the first attachment ("attachment")
+ * with a real (trusted) right-click, as Thunderbird only adds add-on entries then. Returns the
+ * add-on's entry in the open menu and the menu, or throws if the entry does not show up.
+ */
+async function openContextMenu(win, where, menuId) {
+  let target;
+  if (where == "body") {
+    const editor = win.document.getElementById("messageEditor");
+    const { width, height } = editor.getBoundingClientRect();
+    target = { utils: editor.contentWindow.windowUtils, x: width / 2, y: Math.min(height / 2, 40) };
+  } else {
+    const bucket = win.gAttachmentBucket;
+    const item = await waitFor(() => bucket.itemChildren[0], "an attachment to right-click");
+    bucket.selectItem(item);
+    const rect = item.getBoundingClientRect();
+    target = { utils: win.windowUtils, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  }
+  win.focus();
+  target.utils.sendMouseEvent("contextmenu", target.x, target.y, 2, 1, 0);
+  const item = await waitFor(
+    () =>
+      [...win.document.querySelectorAll(`menuitem[id$="-menuitem-_${menuId}"]`)].find(
+        item => item.parentNode.state == "open"
+      ),
+    `the add-on's entry in the ${where} context menu`
+  );
+  return { item, menu: item.parentNode };
+}
+
+/** Closes the open `menu` (a context menu) and waits until it is gone. */
+async function closeMenu(menu) {
+  if (menu.state != "closed") {
+    const hidden = new Promise(resolve => menu.addEventListener("popuphidden", resolve, { once: true }));
+    menu.hidePopup();
+    await hidden;
+  }
+}
+
+/** Attaches with the add-on's entry in the context menu of the message text or the first attachment. */
+async function attachViaContextMenu(win, where, menuId) {
+  const { item, menu } = await openContextMenu(win, where, menuId);
+  menu.activateItem(item);
+  await closeMenu(menu);
 }
 
 function fromBase64(base64) {
@@ -231,10 +271,10 @@ async function attachmentNames(count) {
   return bucket.itemChildren.map(item => item.attachment.name);
 }
 
-/** Attaches the clipboard content with `attach(win)` (default: File > Attach > From clipboard) and describes the new attachment. */
-async function pasteFromClipboard(attach = attachViaMenu) {
+/** Attaches the clipboard content with `attach(win)` (default: the shortcut Ctrl+Alt+Insert) and describes the new attachment. */
+async function pasteFromClipboard(attach = pressCtrlAltInsert) {
   const before = composeWindow().gAttachmentBucket.itemCount;
-  attach(composeWindow());
+  await attach(composeWindow());
   const bucket = await waitForAttachments(before + 1);
   const { name, contentType, size } = bucket.itemChildren.at(-1).attachment;
   return { added: bucket.itemCount - before, name, contentType, size };
@@ -256,8 +296,10 @@ before(async () => {
     waitFor,
     composeWindow,
     copyText,
-    attachViaMenu,
     pressCtrlAltInsert,
+    openContextMenu,
+    closeMenu,
+    attachViaContextMenu,
     fromBase64,
     copyImage,
     copyHtml,
@@ -293,12 +335,12 @@ before(async () => {
   screenshots = await screenshotFolder(await thunderbird.marionette.run(() => Services.appinfo.version));
 });
 
-/** Copies `text` and pastes it with File > Attach, or with the menu entry with the ID `entry`. */
-function pasteText(text = TEXT, entry = null) {
-  return thunderbird.marionette.run(async (text, entry) => {
+/** Copies `text` and pastes it with the shortcut. */
+function pasteText(text = TEXT) {
+  return thunderbird.marionette.run(async text => {
     copyText(text);
-    return pasteFromClipboard(entry ? win => win.document.getElementById(entry).doCommand() : undefined);
-  }, text, entry);
+    return pasteFromClipboard();
+  }, text);
 }
 
 /** Replaces the add-on's settings with `items` (none: the defaults). */
@@ -343,23 +385,45 @@ after(async () => {
   await thunderbird?.stop();
 });
 
-test("the add-on is enabled and adds its entries to the compose window's menus", async () => {
-  const result = await thunderbird.marionette.run(async (id, entries) => {
+test("the add-on is enabled and has no Experiment APIs", async () => {
+  const result = await thunderbird.marionette.run(async id => {
     const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
     const addon = await AddonManager.getAddonByID(id);
-    const doc = composeWindow().document;
-    // The background script injects the entries when the window opens. On a timeout, report what is there.
-    await waitFor(() => entries.every(e => doc.getElementById(e)), "the menu entries").catch(() => {});
     return {
       isActive: addon.isActive,
       appDisabled: addon.appDisabled,
-      entries: entries.filter(e => doc.getElementById(e)),
+      experiments: Object.keys(extension(id)?.manifest.experiment_apis ?? {}),
     };
-  }, addonId, MENU_ENTRIES);
+  }, addonId);
   assert.equal(result.appDisabled, false, "Thunderbird disabled the add-on (version range?)");
   assert.equal(result.isActive, true);
-  assert.deepEqual(result.entries, MENU_ENTRIES);
+  assert.deepEqual(result.experiments, []);
 });
+
+for (const where of ["body", "attachment"]) {
+  test(`the ${where} context menu has the entry, and it attaches the clipboard`, async () => {
+    const label = await thunderbird.marionette.run(async (where, menuId) => {
+      if (where == "attachment") {
+        // Something to right-click.
+        copyText("first");
+        await pasteFromClipboard();
+      }
+      const { item, menu } = await openContextMenu(composeWindow(), where, menuId);
+      const label = item.label;
+      await closeMenu(menu);
+      return label;
+    }, where, MENU_ID);
+    assert.equal(label, MENU_LABEL);
+
+    const attachment = await thunderbird.marionette.run(async (text, where, menuId) => {
+      copyText(text);
+      return pasteFromClipboard(win => attachViaContextMenu(win, where, menuId));
+    }, TEXT, where, MENU_ID);
+    // For the attachment menu, "first" is already document-1.txt.
+    const name = where == "attachment" ? "document-2.txt" : TEXT_ATTACHMENT.name;
+    assert.deepEqual(attachment, { ...TEXT_ATTACHMENT, name }, `pasted with the ${where} context menu`);
+  });
+}
 
 test("pasting text attaches it as a text file", async () => {
   assert.deepEqual(await pasteText(), TEXT_ATTACHMENT);
@@ -393,13 +457,6 @@ test("the keyboard shortcut Ctrl+Alt+Insert attaches the clipboard", async () =>
   }, TEXT);
   assert.deepEqual(attachment, TEXT_ATTACHMENT);
 });
-
-// File > Attach is used by the other tests.
-for (const entry of MENU_ENTRIES.slice(1)) {
-  test(`pasting from the menu entry ${entry} attaches the clipboard`, async () => {
-    assert.deepEqual(await pasteText(TEXT, entry), TEXT_ATTACHMENT);
-  });
-}
 
 test("pasting HTML attaches it as an HTML file", async () => {
   const { size, content, ...attachment } = await thunderbird.marionette.run(async (html, text) => {
@@ -435,8 +492,8 @@ test("two pastes in quick succession both attach, with different names", async (
     copyText(text);
     const win = composeWindow();
     // The second starts before the first has finished; the add-on queues them.
-    attachViaMenu(win);
-    attachViaMenu(win);
+    pressCtrlAltInsert(win);
+    pressCtrlAltInsert(win);
     return attachmentNames(2);
   }, TEXT);
   assert.deepEqual(names, ["document-1.txt", "document-2.txt"]);

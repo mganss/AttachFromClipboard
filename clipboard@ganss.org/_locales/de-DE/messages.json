@@ -1,15 +1,9 @@
 {
-    "attachFromClipboard.accesskey": {
-        "message": "Z"
+    "contextMenuLabel": {
+        "message": "Aus &Zwischenablage anfügen"
     },
-    "attachFromClipboard.label": {
-        "message": "Aus Zwischenablage anfügen"
-    },
-    "attachFromClipboardAttachMenu.label": {
-        "message": "Aus Zwischenablage"
-    },
-    "attachFromClipboardContextMenu.label": {
-        "message": "Aus Zwischenablage anfügen"
+    "menusMovedMessage": {
+        "message": "Die Menüeinträge sind umgezogen: Rechtsklick in den Nachrichtentext oder auf einen Anhang und „Aus Zwischenablage anfügen“ wählen, oder Strg+Alt+Einfg drücken."
     },
     "errorMessage": {
         "message": "Fehler beim Einfügen aus der Zwischenablage"

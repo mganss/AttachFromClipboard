@@ -1,17 +1,15 @@
 import * as clipboard from "./clipboard.mjs"
 
-// Legacy: Inject menu into all already open compose windows, and into any new
-//         compose window being opened.
-// Note:   Can be removed once a proper context for the composer's attach menu
-//         has been implemented (compose_attachment_area and compose_menu_attach).
-let windows = await browser.windows.getAll({ windowTypes: ["messageCompose"] })
-for (let window of windows) {
-    await browser.AttachMenu.inject(window.id);
-}
-browser.windows.onCreated.addListener(async window => {
-    if (window.type == "messageCompose") {
-        await browser.AttachMenu.inject(window.id);
-    }
+const MENU_ID = "attach-from-clipboard";
+
+// The first version whose entry points are the compose window's context menus (message text and
+// attachments) instead of entries injected into File > Attach and the Attach button.
+const CONTEXT_MENU_VERSION = "2.5";
+
+browser.menus.create({
+    id: MENU_ID,
+    title: browser.i18n.getMessage("contextMenuLabel"),
+    contexts: ["compose_body", "compose_attachments"],
 });
 
 /**
@@ -33,11 +31,38 @@ async function attachFromClipboard(tab) {
     }
 }
 
-messenger.commands.onCommand.addListener((name, tab) => {
+/** Compares dotted version strings numerically: negative if a < b, 0 if equal, positive if a > b. */
+function compareVersions(a, b) {
+    let [x, y] = [a, b].map(v => v.split(".").map(part => parseInt(part, 10) || 0));
+    for (let i = 0; i < Math.max(x.length, y.length); i++) {
+        let diff = (x[i] ?? 0) - (y[i] ?? 0);
+        if (diff) {
+            return diff;
+        }
+    }
+    return 0;
+}
+
+// Users updating from a version with the old menu entries would look for them in vain.
+browser.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
+    if (reason == "update" && previousVersion && compareVersions(previousVersion, CONTEXT_MENU_VERSION) < 0) {
+        await browser.notifications.create({
+            type: "basic",
+            title: browser.i18n.getMessage("errorTitle"),
+            message: browser.i18n.getMessage("menusMovedMessage"),
+            iconUrl: "assets/icon.svg"
+        });
+    }
+});
+
+browser.menus.onClicked.addListener((info, tab) => {
+    if (info.menuItemId == MENU_ID) {
+        attachFromClipboard(tab);
+    }
+});
+
+browser.commands.onCommand.addListener((name, tab) => {
     if (name == "insert_from_clipboard") {
         attachFromClipboard(tab);
     }
-})
-messenger.AttachMenu.onClicked.addListener(tab => {
-    attachFromClipboard(tab);
 });
