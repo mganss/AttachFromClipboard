@@ -78,7 +78,7 @@ Themes* → gear icon → *Install Add-on From File…*.
 
 An end-to-end test starts Thunderbird with a fresh profile, installs the built add-on and pastes text, HTML and
 images from the clipboard into a new message, through the toolbar button, both context menus and the shortcut,
-and checks that their icon is light in dark menus and toolbars. It checks the attachments'
+and checks that their icon is light on dark backgrounds. It checks the attachments'
 names and types, and that the image format, size limit and file name settings apply. It does not test the quality
 setting, AVIF, GIF handling, the takeover of the old "Preferred image format" setting or the options page. It needs Node.js,
 `xvfb-run` (package `xvfb`; Thunderbird runs on a virtual display, so your own display and clipboard stay

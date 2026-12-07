@@ -13,9 +13,9 @@
     }
   },
   "icons": {
-    "32": "assets/icon.svg",
-    "48": "assets/icon.svg",
-    "96": "assets/icon.svg"
+    "32": "assets/icon-themed.svg",
+    "48": "assets/icon-themed.svg",
+    "96": "assets/icon-themed.svg"
   },
   "commands": {
     "insert_from_clipboard": {

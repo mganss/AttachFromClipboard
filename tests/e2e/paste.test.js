@@ -524,12 +524,26 @@ for (const where of ["body", "attachment"]) {
   });
 }
 
-test("the icon of the menu entry and the toolbar button is light in dark menus and dark in light ones", async () => {
+test("the add-on icon is light on dark backgrounds and dark on light ones", async () => {
   const colours = await thunderbird.marionette.run(async id => {
     return { dark: await iconColour(id, "assets/icon-themed.svg", "dark"), light: await iconColour(id, "assets/icon-themed.svg", "light") };
   }, addonId);
-  assert.ok(colours.dark.every(c => c >= 200), `light outline in a dark menu: ${colours.dark}`);
-  assert.ok(colours.light.every(c => c <= 60), `dark outline in a light menu: ${colours.light}`);
+  assert.ok(colours.dark.every(c => c >= 200), `light outline on a dark background: ${colours.dark}`);
+  assert.ok(colours.light.every(c => c <= 60), `dark outline on a light background: ${colours.light}`);
+});
+
+test("the menu entry shows the self-adapting add-on icon", async () => {
+  const image = await thunderbird.marionette.run(async menuId => {
+    // Something to right-click.
+    copyText("first");
+    await pasteFromClipboard();
+    const { item, menu } = await openContextMenu(composeWindow(), "attachment", menuId);
+    // Thunderbird puts the manifest icon on an add-on's top-level entry, not the entry's own icons.
+    const image = item.querySelector(".menu-icon")?.currentSrc || item.getAttribute("image");
+    await closeMenu(menu);
+    return image;
+  }, MENU_ID);
+  assert.match(image, /\/assets\/icon-themed\.svg$/, `menu entry icon: ${image}`);
 });
 
 test("the toolbar button attaches the clipboard and has the self-adapting icon", async () => {

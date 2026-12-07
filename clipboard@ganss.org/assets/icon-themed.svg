@@ -6,9 +6,10 @@
    height="64"
    viewBox="0 0 64 64"
 >
-  <!-- For the context menu entry and the toolbar button: the icon follows the colour scheme of
-       the menu or toolbar it is drawn in. The menus API has no light and dark variants, and
-       compose_action's theme_icons shows the wrong one in dark mode on Thunderbird 153+. -->
+  <!-- The add-on icon, the context menu entry's icon (Thunderbird shows the manifest icon there)
+       and the toolbar button's: it follows the colour scheme it is drawn in, black on light
+       backgrounds and light on dark ones. compose_action's theme_icons shows the wrong icon in
+       dark mode on Thunderbird 153+, and the menus API has no light and dark variants. -->
   <style>
     path { fill: #15141a; }
     @media (prefers-color-scheme: dark) {

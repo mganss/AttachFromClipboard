@@ -10,8 +10,8 @@ browser.menus.create({
     id: MENU_ID,
     title: browser.i18n.getMessage("contextMenuLabel"),
     contexts: ["compose_body", "compose_attachments"],
-    // Not the add-on icon, which is black: this one turns light in dark menus (see the file).
-    icons: { 16: "assets/icon-themed.svg" },
+    // No icons: Thunderbird shows the manifest icon on an add-on's top-level context menu entry
+    // and ignores these. The manifest icon (icon-themed.svg) turns light in dark menus.
 });
 
 /**
