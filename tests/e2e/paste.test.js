@@ -67,32 +67,49 @@ function pressCtrlAltInsert(win) {
 }
 
 /**
+ * Sends a trusted right-button mouse event of `type` at `x`, `y` (CSS pixels) of the window `win`.
+ * Window.synthesizeMouseEvent replaced nsIDOMWindowUtils.sendMouseEvent in newer Thunderbirds;
+ * the arguments follow Mozilla's EventUtils.synthesizeMouseAtPoint.
+ */
+function rightMouseEvent(win, type, x, y) {
+  if (typeof win.synthesizeMouseEvent == "function") {
+    win.synthesizeMouseEvent(type, x, y, { button: 2, clickCount: 1 }, { isDOMEventSynthesized: true });
+  } else {
+    win.windowUtils.sendMouseEvent(type, x, y, 2, 1, 0);
+  }
+}
+
+/**
  * Opens the context menu of the message text ("body") or of the first attachment ("attachment")
- * with a real (trusted) right-click, as Thunderbird only adds add-on entries then. Returns the
- * add-on's entry in the open menu and the menu, or throws if the entry does not show up.
+ * with a real (trusted) right-click on that element, as Thunderbird's own tests do: Thunderbird
+ * only adds add-on entries then. Returns the add-on's entry in the open menu and the menu, or
+ * throws if the entry does not show up, naming the menus that did open.
  */
 async function openContextMenu(win, where, menuId) {
-  let target;
+  let element;
   if (where == "body") {
-    const editor = win.document.getElementById("messageEditor");
-    const { width, height } = editor.getBoundingClientRect();
-    target = { utils: editor.contentWindow.windowUtils, x: width / 2, y: Math.min(height / 2, 40) };
+    element = win.GetCurrentEditorElement().contentDocument.body;
   } else {
     const bucket = win.gAttachmentBucket;
-    const item = await waitFor(() => bucket.itemChildren[0], "an attachment to right-click");
-    bucket.selectItem(item);
-    const rect = item.getBoundingClientRect();
-    target = { utils: win.windowUtils, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    element = await waitFor(() => bucket.itemChildren[0], "an attachment to right-click");
+    bucket.selectItem(element);
   }
   win.focus();
-  target.utils.sendMouseEvent("contextmenu", target.x, target.y, 2, 1, 0);
+  const rect = element.getBoundingClientRect();
+  const [x, y] = [rect.left + rect.width / 2, rect.top + Math.min(rect.height / 2, 10)];
+  rightMouseEvent(element.ownerGlobal, "mousedown", x, y);
+  rightMouseEvent(element.ownerGlobal, "contextmenu", x, y);
   const item = await waitFor(
     () =>
       [...win.document.querySelectorAll(`menuitem[id$="-menuitem-_${menuId}"]`)].find(
         item => item.parentNode.state == "open"
       ),
     `the add-on's entry in the ${where} context menu`
-  );
+  ).catch(e => {
+    const open = [...win.document.querySelectorAll("menupopup")].filter(menu => menu.state != "closed");
+    const described = open.map(menu => `${menu.id || "(no id)"} [${[...menu.children].map(c => c.id).join(", ")}]`);
+    throw new Error(`${e.message}; open menus: ${described.join("; ") || "none"}`);
+  });
   return { item, menu: item.parentNode };
 }
 
@@ -297,6 +314,7 @@ before(async () => {
     composeWindow,
     copyText,
     pressCtrlAltInsert,
+    rightMouseEvent,
     openContextMenu,
     closeMenu,
     attachViaContextMenu,
